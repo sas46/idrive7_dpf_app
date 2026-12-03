@@ -17,6 +17,7 @@ import gzip, json, os, re, shutil, sys, tarfile, tempfile, uuid
 from xml.sax.saxutils import escape
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import pack_data  # noqa: E402
+from pathlib import Path
 from localize import unicode_resources, localize_spec, load_locale, languages, credit, credit_name, normalize_language
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -582,6 +583,23 @@ def build(app_id, language='en', preview_only=False, no_sdk=False):
                          'or use --preview-only for an offline preview (no installable package).')
     adir = os.path.join(APPS, app_id)
     spec = json.load(open(os.path.join(adir, 'app.json'), encoding='utf-8'))
+    catalogs = {}
+    if app_id == 'idrive7_dpf_app':
+        selector = next(s for s in spec['settings'] if s['key'] == 'language')
+        for file in sorted(Path(ROOT, 'translations', 'languages').glob('*.json')):
+            code = file.stem
+            tag = 'zh-CN' if code == 'CN' else code
+            catalog = json.loads(file.read_text(encoding='utf-8'))
+            if code == 'en' or not catalog['name'].strip() or not isinstance(catalog['strings'], dict):
+                raise ValueError(f'Invalid language catalog: {file}')
+            words = load_locale(tag) if tag in languages() else {}
+            for key, value in catalog['strings'].items():
+                if not isinstance(value, str):
+                    raise ValueError(f'{file}: expected translation text for {key}')
+                if value.strip():
+                    words[key] = value
+            catalogs[code] = {'language': tag, 'name': catalog['name'], 'strings': words}
+            selector['options'].append([code, catalog['name']])
     spec = localize_spec(spec, language)
     spec.setdefault('id', app_id)
     ver = spec['version']
@@ -600,10 +618,10 @@ def build(app_id, language='en', preview_only=False, no_sdk=False):
     for what, loses in missing.items():
         print('  this unit has no %s - built without it: %s' % (what, loses))
     xml, uidesc, strings, state_ids = build_ui(spec, language)
-    unicode_resources(uidesc, strings, language)
+    unicode_resources(uidesc, strings, language, app_id=app_id)
     xml8, uidesc8, strings8, state_ids8 = build_ui(spec, language, 'ID8')
     # its own slot names: the iDrive 7 description numbers more cells (the drop-downs' rows)
-    unicode_resources(uidesc8, strings8, language, 'SID_CN_STATIC8_')
+    unicode_resources(uidesc8, strings8, language, 'SID_CN_STATIC8_', app_id=app_id)
     assert state_ids8 == state_ids, 'iDrive 8 description must keep the iDrive 7 state ids'
     strings.update(strings8)
     if len(strings) > 1024:
@@ -709,7 +727,10 @@ def build(app_id, language='en', preview_only=False, no_sdk=False):
     rt_spec = {k: spec.get(k) for k in ('id', 'title', 'version', 'screens', 'settings', 'config', 'startWidget')}
     rt_spec['stateIds'] = state_ids
     json.dump(rt_spec, open(os.path.join(src, 'javascript', 'kit', 'app-spec.json'), 'w', encoding='utf-8', newline='\n'), indent=1)
-    locale = {'language': language, 'strings': load_locale(language)}
+    locale = {'language': language, 'strings': load_locale(language, app_id)}
+    if catalogs:
+        locale['catalogs'] = catalogs
+        locale['staticText'] = {k: v for k, v in strings.items() if v}
     if credit(language):
         locale['credit'] = credit(language)['corner']
     json.dump(locale, open(os.path.join(src, 'javascript', 'kit', 'locale.json'), 'w', encoding='utf-8', newline='\n'), ensure_ascii=False)

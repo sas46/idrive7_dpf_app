@@ -1,0 +1,26 @@
+name: Translation check
+on:
+  pull_request:
+    paths:
+      - 'apps/idrive7_dpf_app/app.json'
+      - 'kit/runtime/locales/**'
+      - 'kit/runtime/i18n.js'
+      - 'kit/runtime/fonts/**'
+      - 'kit/localization/**'
+      - 'kit/tools/localize.py'
+      - 'kit/tools/build.py'
+      - 'translations/**'
+      - 'tests/check_translations.py'
+      - '.github/workflows/translations.yml'
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Build and validate translation packages
+        run: python tests/check_translations.py

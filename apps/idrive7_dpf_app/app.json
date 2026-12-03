@@ -1,7 +1,7 @@
 {
   "id": "idrive7_dpf_app",
   "title": "DPF Monitor",
-  "version": "0.2.0-alpha.1",
+  "version": "0.1.17",
   "screens": [
     {
       "name": "MAIN",
@@ -28,6 +28,18 @@
     }
   ],
   "settings": [
+    {
+      "key": "language",
+      "label": "Language",
+      "type": "choice",
+      "default": "en",
+      "options": [
+        [
+          "en",
+          "English"
+        ]
+      ]
+    },
     {
       "key": "backgroundMonitor",
       "label": "Monitor DPF in background",

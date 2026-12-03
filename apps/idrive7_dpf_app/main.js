@@ -25,7 +25,7 @@ const { DidReader } = require('./kit/dids');
 const { DemoDpf } = require('./demo');
 const ID7 = require('./id7');
 const { Notifications } = require('./cluster_notifications');
-const { regenerationState, ddeIdentity } = require('./regeneration-status');
+const { regenerationState } = require('./regeneration-status');
 const { drawDpf } = require('./illustration');
 
 const W = 1600, H = 520;
@@ -48,6 +48,9 @@ const SPARK_N = 150;               // the history lines: the last 5 min
 mgu.run({
     async background(ctx) {
         const { settings, log } = ctx;
+        const { setLanguage } = require('./kit/i18n');
+        setLanguage(settings.get('language'));
+        settings.onChange(key => { if (key === 'language') setLanguage(settings.get(key)); });
         let foreground = false;
         const enabled = () => settings.get('backgroundMonitor') !== false || foreground;
         const canRead = () => enabled() && settings.get('demo') !== 'on' && link.ready && link.available;
@@ -80,7 +83,6 @@ mgu.run({
         const rd = new DidReader(link, { ecu: cfg.ecu });
         const live = {}, at = {}, fail = {}, tryAt = {}, logged = {};
         let histOdo = [], histAt = 0, lastReal = 0;
-        let identity = null, nextIdentityRead = 0;
 
         /** The reply bytes of a value go to the log the first time it answers and the first time it doesn't. */
         function logRaw(k, c, ok) {
@@ -157,18 +159,6 @@ mgu.run({
                         if (offline) { log.info('DDE communication restored'); wantSlow = true; wantHistory = true; }
                         offline = 0;
                     } else if (link.stats.missed > misses) offline = Math.max(1, offline);
-                    if (offline || !canRead()) {
-                        identity = null;
-                        nextIdentityRead = 0;
-                    } else if (settings.get('experimentalRegen') && !identity && mono() >= nextIdentityRead) {
-                        nextIdentityRead = mono() + 60000;
-                        const value = await rd.value('sgbd', [{ did: 'F150', bytes: 3 }]);
-                        identity = ddeIdentity(value);
-                        if (identity) log.info('DDE diagnostic variant: ' + identity);
-                    }
-                } else {
-                    identity = null;
-                    nextIdentityRead = 0;
                 }
             } catch (e) { offline = Math.min(3, offline + 1); log.warn('engine unit poll: ' + e); }
             finally {
@@ -473,7 +463,7 @@ mgu.run({
             ID7.row(cv, P, 970, 454, 590, 44, 'Oil ash in the filter', num(d.ash, 1, 'g'), { size: 21 });
         }
 
-        function drawRegeneration(cv, P, d, confirmation, onRequest) {
+        function drawRegeneration(cv, P, d, confirmation, onForce) {
             cv.text('Current conditions / reference requirements', 40, 65, 25, P.text);
             const temp = v => num(T(v), 0, tU());
             const refTemp = v => 'Reference: > ' + Math.round(T(v)) + ' ' + tU();
@@ -492,29 +482,38 @@ mgu.run({
             });
             cv.text('Reference values only; DDE-specific conditions unverified.',40,485,20,P.dim);
             cv.fillRect(975,52,1,440,P.line);
-            cv.text('Driving regeneration',1010,85,25,P.text);
-            cv.text('The DDE decides when regeneration starts.',1010,155,24,P.dim);
-            if (!d.demo) cv.text('DDE: ' + (link.available && identity || 'Awaiting identification'),1010,283,21,P.dim);
-            const state = regenerationState(d.regenReq);
-            const canRequest = d.demo && settings.get('demo') === 'on' && state === 'idle';
-            const label = confirmation ? 'CONFIRM REQUEST?' : 'REQUEST REGENERATION';
-            cv.roundRect(1010,330,535,78,8,canRequest ? '#861546' : P.line);
-            cv.text(label,1277,380,27,'#ffffff',{align:'center'});
-            if (cv.own && canRequest) cv.target(1010,330,535,78,onRequest,'request-regen');
-            const status = state === 'requested' ? 'Regeneration requested' :
-                state === 'running' ? 'Regeneration running' : 'No pending request';
-            cv.text(state ? status : 'Regeneration status unavailable',1010,235,24,P.text);
-            cv.text(d.demo && settings.get('demo') === 'on' ? 'Demo drive only' :
-                'Vehicle request unavailable',1010,450,22,P.dim);
+            cv.text('Experimental',1010,85,25,P.warn);
+            cv.text('FORCING REGEN IS NOT RECOMMENDED',1010,190,24,P.text);
+            cv.text('Incorrect use may damage the DPF or engine.',1010,230,22,P.dim);
+            cv.roundRect(1010,330,535,78,8,'#861546');
+            cv.text(confirmation === 'armed' ? 'ARE YOU REALLY SURE?' : 'FORCE REGEN',
+                1277,380,27,'#ffffff',{align:'center'});
+            if (cv.own) cv.target(1010,330,535,78,onForce,'force-regen');
+            cv.text(confirmation === 'unavailable' ? 'DDE command unverified. Nothing sent.' :
+                'Preview only. DDE command unavailable.',1010,450,22,P.dim);
         }
 
         return { attach(view) {
         const ctx = view, ui = view.ui;
-        let confirmUntil = 0;
-        const resetRequest = () => { confirmUntil = 0; };
+        const resources = require('./kit/locale.json').staticText || {};
+        const { t } = require('./kit/i18n');
+        let update = Promise.resolve();
+        function refreshLanguage() {
+            const component = ui.comp && ui.comp('SET_LANGUAGE');
+            if (!component || !component.getStringBundle) return;
+            update = update.then(() => {
+                const strings = {};
+                Object.keys(resources).forEach(id => { strings[id] = t(resources[id]); });
+                return component.getStringBundle().setStrings(strings);
+            }).catch(err => log.warn('language resources: ' + err));
+        }
+        refreshLanguage();
+        settings.onChange(key => { if (key === 'language') refreshLanguage(); });
+        let forceConfirmUntil = 0, forceUnavailable = false;
+        const resetForce = () => { forceConfirmUntil = 0; forceUnavailable = false; };
         const refreshForeground = () => {
             foreground = ['MAIN','SETTINGS'].some(n => ui.isVisible(n) && (!ui.hasFocus || ui.hasFocus(n)));
-            if (!foreground) resetRequest();
+            if (!foreground) resetForce();
             refreshPolicy();
         };
         ui.onVisible(refreshForeground);
@@ -529,21 +528,20 @@ mgu.run({
             const cv = ctx.canvas(W, H).clear(P.bg);
             if (page >= pages().length) page = 0;
             if (page === 3) {
-                if (!d.demo || settings.get('demo') !== 'on' || d.regenReq !== 0) resetRequest();
-                drawRegeneration(cv, P, d, confirmUntil > mono(), () => {
-                    if (page !== 3 || !settings.get('experimentalRegen') ||
-                        settings.get('demo') !== 'on' || !demo || !snap.demo || snap.regenReq !== 0) return;
-                    if (confirmUntil > mono()) {
-                        resetRequest();
-                        if (demo.requestRegeneration()) {
-                            demoVals = demo.sample();
-                            snap = data();
-                        }
-                    } else confirmUntil = mono() + 10000;
+                const confirmation = forceConfirmUntil > mono() ? 'armed' : forceUnavailable ? 'unavailable' : '';
+                drawRegeneration(cv, P, d, confirmation, () => {
+                    if (page !== 3 || !settings.get('experimentalRegen')) return;
+                    if (forceConfirmUntil > mono()) {
+                        forceConfirmUntil = 0;
+                        forceUnavailable = true;
+                    } else {
+                        forceUnavailable = false;
+                        forceConfirmUntil = mono() + 10000;
+                    }
                     return render();
                 });
             } else {
-                resetRequest();
+                resetForce();
                 [drawOverview, drawLive, drawHistory][page](cv, P, d);
             }
             if (cv.chrome) {

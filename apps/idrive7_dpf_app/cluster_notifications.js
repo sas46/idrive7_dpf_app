@@ -12,7 +12,7 @@ function frame(state, compact, test) {
     const cv = new Canvas(w,h).clear();
     cv.roundRect(0,0,w,h,12,[0,0,0,220]);
     const c = colors[state], y = compact ? 25 : 21;
-    const opts = {literal:true}; let size=26;
+    const opts = {}; let size=26;
     const iconWidth = state === 'requested' ? 55 : 52, gap = 12;
     while(cv.textWidth(labels[state],size,opts)>w-40-iconWidth-gap && size>12 && !compact) size--;
     const textWidth = cv.textWidth(labels[state],size,opts);
@@ -28,7 +28,7 @@ function frame(state, compact, test) {
     } else if(state === 'running') for(const a of [15,25,35]) cv.polyline([[x+a,y-4],[x+a-3,y-8],[x+a,y-13]],2,c);
     if(!compact) {
         cv.text(labels[state],textX,45,size,c,opts);
-        if(test) cv.text('TEST',textX+textWidth/2,85,18,'#ffffff',{literal:true,align:'center'});
+        if(test) cv.text('TEST',textX+textWidth/2,85,18,'#ffffff',{align:'center'});
     }
     return Buffer.from(cv.d);
 }
