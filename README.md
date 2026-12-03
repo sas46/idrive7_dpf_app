@@ -16,6 +16,16 @@ A standalone app for monitoring DPF conditions directly on the iDrive display. D
 - GPU rendering through the iDrive 7 Kit.
 - Optional experimental Regeneration page, disabled by default. Its action button is a non-functional placeholder a the moment; no regeneration request is sent. Will be implemented in v0.2.0
 
+## Installation
+
+Requires the Idrive unit to be rooted and [mgu-store](https://github.com/robertnisipeanu/mgu-store) to be installed, then add this line as a repo
+
+```text
+sas46/idrive7_dpf_app
+```
+
+The repository includes `mgu-repo.json` for source builds. The BMW OAP SDK is not distributed here.
+
 ## Screenshots
 
 ### Overview
@@ -30,19 +40,11 @@ A standalone app for monitoring DPF conditions directly on the iDrive display. D
 ### Notifications on Kombi
 ![History](screenshots/kombi.jpg)
 
-## Installation
-
-Requires the Idrive unit to be rooted and [mgu-store](https://github.com/robertnisipeanu/mgu-store) to be installed, then add this line as a repo
-
-```text
-sas46/idrive7_dpf_app
-```
-
-The repository includes `mgu-repo.json` for source builds. The BMW OAP SDK is not distributed here.
 
 ## Language and translations
 
-Open **Settings → Language**, the first setting, and select **English** or **简体中文** (Simplified Chinese). English is the default. All languages ship in one package and the app saves your choice.
+Open **Settings → Language**, the first setting, and select your preferred language. At the moment **English** or **简体中文** (Simplified Chinese) are avaiable. English is the default. 
+All languages ship in one package and the app saves your choice. Please feel free to contribute translating the app opening a pull request, credits will be added.
 
 1. Open [the language folder](translations/languages). Edit **CN.json** to improve Simplified Chinese. For a new language, copy the [translation template](translations/template.json), choose **Add file → Create new file** in the language folder and name it e.g. **it.json** or **de.json**.
 2. Set `name` to the native language name, such as `Italiano` or `Deutsch`. Inside `strings`, keep the English keys exactly as shown and translate the values on the right. Empty values use an available kit translation or fall back to English. Preserve units and identifiers. “Regeneration requested” means waiting for suitable conditions. “Regeneration running” means the cycle has started. “Regeneration starts at” refers to soot mass in grams.
