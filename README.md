@@ -18,7 +18,7 @@ A standalone app for monitoring DPF conditions directly on the iDrive display. D
 
 ## Installation
 
-Requires the Idrive unit to be rooted and [mgu-store](https://github.com/robertnisipeanu/mgu-store) to be installed, then add this line as a repo
+Requires the Idrive unit to be rooted and [mgu-store](https://github.com/robertnisipeanu/mgu-store) to be installed, add this line as a repo and choose Release channel.
 
 ```text
 sas46/idrive7_dpf_app
