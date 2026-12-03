@@ -18,8 +18,15 @@ class DemoDpf {
         this.fuel = 9.4;              // l since the last regeneration
         this.odo = 48210;             // km
         this.regen = 0;               // s into the running regeneration, 0 = none
+        this.requestKm = null;
         this.tExh = 290;
         this.hist = [this.odo - this.km, this.odo - this.km - 402, this.odo - this.km - 811, this.odo - this.km - 1168, this.odo - this.km - 1603];
+    }
+
+    requestRegeneration() {
+        if (this.regen || this.requestKm !== null) return false;
+        this.requestKm = this.km;
+        return true;
     }
 
     /** Advance to now and return the values as the engine unit would (in real units). */
@@ -28,7 +35,13 @@ class DemoDpf {
         this.t = now;
         const dkm = SPEED_KMS * dt;
         this.km += dkm; this.odo += dkm; this.fuel += dkm * 0.055;
-        if (!this.regen && this.soot >= this.thr) this.regen = 0.001;
+        // Demo drive only: leave a visible pending phase before the simulated start.
+        const due = this.requestKm === null ? this.soot >= this.thr :
+            this.km - this.requestKm >= 1 && this.tExh >= 240;
+        if (!this.regen && due) {
+            this.regen = 0.001;
+            this.requestKm = null;
+        }
         let target = 280 + 40 * Math.sin(now / 9000);
         if (this.regen) {
             this.regen += dt;
@@ -52,7 +65,7 @@ class DemoDpf {
             distSince: this.km,
             avgInterval: 412,
             fuelSince: this.fuel,
-            regenReq: this.regen ? 4 : 0,
+            regenReq: this.regen ? 4 : this.requestKm !== null ? 6 : 0,
             interrupted: 0,
             lock: 0,
             dp: 18 + this.soot * 1.4 + noise(3),

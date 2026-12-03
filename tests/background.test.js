@@ -14,7 +14,15 @@ vm.runInNewContext(fs.readFileSync(path.join(dir,'app.js'),'utf8'),sandbox);
 const ctx={settings,log:{info(m){messages.push(m);},warn(){}},spec,dataDir:'/fake',app:{},signals:{watch:async()=>{}}};
 async function next(){const t=queue.shift();assert(t);now+=t.ms;await t.f();return t.ms;}
 (async()=>{const engine=await impl.background(ctx);assert.equal(instances,1);assert.equal(clusterTests.at(-1),false);settings.set('clusterTest',true);assert.equal(clusterTests.at(-1),true);settings.set('clusterTest',false);assert.equal(clusterTests.at(-1),false);await next();assert(calls.includes('regenReq'));ticks[0]();assert(clusterUpdates.some(a=>a[0]===6&&a[1]));
+assert(!calls.includes('sgbd'));
+settings.set('experimentalRegen',true);
 rawRegen=1;await next();ticks[0]();assert.equal(clusterUpdates.at(-1)[0],1);
+assert.equal(calls.filter(k=>k==='sgbd').length,1);
+assert(messages.some(m=>m.includes('000001 / Unlisted variant')));
+const { ddeIdentity } = require(path.join(dir,'regeneration-status'));
+assert.equal(ddeIdentity(0x0F1FE8),'0F1FE8 / D83BX7C0');
+assert.equal(ddeIdentity(0x0F2C80),'0F2C80 / D94BX7A0');
+assert.equal(ddeIdentity(null),null);
 assert(!messages.some(m=>m.startsWith('regeneration started')));
 rawRegen=2;await next();ticks[0]();assert.equal(clusterUpdates.at(-1)[0],2);
 assert(messages.some(m=>m.startsWith('regeneration started')));
