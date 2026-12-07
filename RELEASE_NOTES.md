@@ -1,5 +1,4 @@
-# DPF Monitor v0.1.17
+# DPF Monitor v0.1.18
 
-- Choose English or 简体中文 in Settings → Language. English is the default.
-- All translations are included in one package. Add a language by contributing a JSON file.
-- Simplified Chinese translation and glyphs contributed by JackieZ123430.
+- Added Italian (Italiano) to Settings → Language. English remains the default.
+- Fixed regeneration monitoring when the DDE continues to report Requested. A fresh pre-DPF exhaust temperature above 470 °C now changes the displayed state to Running. Overview, history and cluster notifications use the same state.

@@ -65,10 +65,10 @@ class Notifications {
     duration() { return (Number(this.s.get('clusterDuration'))||20)*1000; }
     complete() { if(this.s.get('clusterEnabled') && this.s.get('clusterCompleted')) this.doneUntil=this.now()+this.duration(); }
     test(enabled) { this.testActive=!!enabled; }
-    update(raw, fresh, stationary) {
+    update(raw, fresh, stationary, preDpfC) {
         const now=this.now();
         if(!this.s.get('clusterEnabled')) { this.close(); this.state=null; this.doneUntil=0; return; }
-        const decoded = fresh ? regenerationState(raw) : null;
+        const decoded = fresh ? regenerationState(raw, preDpfC) : null;
         const state = decoded === 'idle' ? null : decoded;
         if(state!==this.state) { this.state=state; this.since=now; }
         if(!fresh || state) this.doneUntil=0;

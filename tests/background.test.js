@@ -2,12 +2,12 @@
 // Exercise the built app without RHMI or a real vehicle, then attach a foreground UI.
 const assert=require('assert'), fs=require('fs'), path=require('path'), vm=require('vm');
 const dir=path.resolve(process.argv[2]);
-let impl, queue=[], ticks=[], calls=[], miss=false, instances=0, listeners=[], now=1000, clusterUpdates=[], clusterTests=[], rawRegen=6, messages=[];
+let impl, queue=[], ticks=[], calls=[], miss=false, instances=0, listeners=[], now=1000, clusterUpdates=[], clusterTests=[], temperature=470, rawRegen=6, messages=[];
 const spec=JSON.parse(fs.readFileSync(path.join(__dirname,'../apps/idrive7_dpf_app/app.json')));
 const values=Object.fromEntries(spec.settings.map(s=>[s.key,s.default])); values.demo='off';
 const settings={get:k=>values[k],set(k,v){values[k]=v;listeners.forEach(f=>f(k,v));},onChange:f=>listeners.push(f)};
 class Link {constructor(){instances++;this.stats={sent:0,replies:0,missed:0};this.ready=this.available=true;} async init(){} }
-class Reader {constructor(link){this.link=link;this.pick={};this.raws={};} key(c){return c.did;} static label(c){return String(c.did);} async value(k){calls.push(k);this.link.stats.sent++;if(miss){this.link.stats.missed++;return null;}this.link.stats.replies++;return k==='regenReq'?rawRegen:1;} }
+class Reader {constructor(link){this.link=link;this.pick={};this.raws={};} key(c){return c.did;} static label(c){return String(c.did);} async value(k){calls.push(k);this.link.stats.sent++;if(miss){this.link.stats.missed++;return null;}this.link.stats.replies++;return k==='regenReq'?rawRegen:k==='tDpf'?temperature:1;} }
 class Notifications {update(...a){clusterUpdates.push(a);} test(enabled){clusterTests.push(!!enabled);} close(){} status(){return 'test';}}
 const sandbox={require(n){if(n==='./kit/i18n')return require(path.join(dir,'kit/i18n'));if(n==='./kit/mgu')return {run:x=>impl=x};if(n==='./kit/readonly-diag')return {ReadOnlyDiag:Link};if(n==='./kit/dids')return {DidReader:Reader};if(n==='./regeneration-status')return require(path.join(dir,'regeneration-status'));if(n==='./cluster_notifications')return {Notifications};if(n==='fs')return {readFileSync(){throw Error('empty');},writeFileSync(){}};if(n==='path')return path;if(n==='./kit/gauges')return {isNum:Number.isFinite,fmt:String};return {};},process:{hrtime:()=>[Math.floor(now/1000),now%1000*1e6],on(){}},setTimeout(f,ms){const t={f,ms};queue.push(t);return t;},clearTimeout(t){queue=queue.filter(x=>x!==t);},setInterval(f){ticks.push(f);},console};
 vm.runInNewContext(fs.readFileSync(path.join(dir,'app.js'),'utf8'),sandbox);
@@ -16,6 +16,17 @@ async function next(){const t=queue.shift();assert(t);now+=t.ms;await t.f();retu
 (async()=>{const engine=await impl.background(ctx);assert.equal(instances,1);assert.equal(clusterTests.at(-1),false);settings.set('clusterTest',true);assert.equal(clusterTests.at(-1),true);settings.set('clusterTest',false);assert.equal(clusterTests.at(-1),false);await next();assert(calls.includes('regenReq'));ticks[0]();assert(clusterUpdates.some(a=>a[0]===6&&a[1]));
 rawRegen=1;await next();ticks[0]();assert.equal(clusterUpdates.at(-1)[0],1);
 assert(!messages.some(m=>m.startsWith('regeneration started')));
+temperature=471;await next();ticks[0]();
+assert.equal(clusterUpdates.at(-1)[3],471);
+assert(messages.some(m=>m.startsWith('regeneration started')));
+const decode=require(path.join(dir,'regeneration-status')).regenerationState;
+for (const raw of [1,6]) {
+    assert.equal(decode(raw,470),'requested');
+    assert.equal(decode(raw,null),'requested');
+    assert.equal(decode(raw,470.1),'running');
+}
+assert.equal(decode(0,550),'idle');
+assert.equal(decode(3,550),null);
 rawRegen=2;await next();ticks[0]();assert.equal(clusterUpdates.at(-1)[0],2);
 assert(messages.some(m=>m.startsWith('regeneration started')));
 settings.set('backgroundMonitor',false);let n=calls.length;await next();assert.equal(calls.length,n);assert.equal(clusterUpdates.at(-1)[1],false);

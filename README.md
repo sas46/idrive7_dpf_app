@@ -16,16 +16,6 @@ A standalone app for monitoring DPF conditions directly on the iDrive display. D
 - GPU rendering through the iDrive 7 Kit.
 - Optional experimental Regeneration page, disabled by default. Its action button is a non-functional placeholder a the moment; no regeneration request is sent. Will be implemented in v0.2.0
 
-## Installation
-
-Requires the Idrive unit to be rooted and [mgu-store](https://github.com/robertnisipeanu/mgu-store) to be installed, add this line as a repo and choose Release channel.
-
-```text
-sas46/idrive7_dpf_app
-```
-
-The repository includes `mgu-repo.json` for source builds. The BMW OAP SDK is not distributed here.
-
 ## Screenshots
 
 ### Overview
@@ -40,13 +30,21 @@ The repository includes `mgu-repo.json` for source builds. The BMW OAP SDK is no
 ### Notifications on Kombi
 ![History](screenshots/kombi.jpg)
 
+## Installation
+
+Requires the Idrive unit to be rooted and [mgu-store](https://github.com/robertnisipeanu/mgu-store) to be installed, then add this line as a repo
+
+```text
+sas46/idrive7_dpf_app
+```
+
+The repository includes `mgu-repo.json` for source builds. The BMW OAP SDK is not distributed here.
 
 ## Language and translations
 
-Open **Settings → Language**, the first setting, and select your preferred language. At the moment **English** or **简体中文** (Simplified Chinese) are avaiable. English is the default. 
-All languages ship in one package and the app saves your choice. Please feel free to contribute translating the app opening a pull request, credits will be added.
+Open **Settings → Language**, the first setting, and select **English**, **简体中文** (Simplified Chinese) or **Italiano** (Italian). English is the default. All languages ship in one package and the app saves your choice.
 
-1. Open [the language folder](translations/languages). Edit **CN.json** to improve Simplified Chinese. For a new language, copy the [translation template](translations/template.json), choose **Add file → Create new file** in the language folder and name it e.g. **it.json** or **de.json**.
+1. To review an existing translation, open the [Italian catalog](translations/languages/it.json) or the [Simplified Chinese catalog](translations/languages/CN.json). To add a language, copy the [translation template](translations/template.json) into [the language folder](translations/languages) under a new name such as **de.json**.
 2. Set `name` to the native language name, such as `Italiano` or `Deutsch`. Inside `strings`, keep the English keys exactly as shown and translate the values on the right. Empty values use an available kit translation or fall back to English. Preserve units and identifiers. “Regeneration requested” means waiting for suitable conditions. “Regeneration running” means the cycle has started. “Regeneration starts at” refers to soot mass in grams.
 3. Use the [phrase guide](#phrase-guide) to find each label. Save on a branch in your fork and open a pull request against main. Mention the language and screens covered. Include a screenshot if characters are missing or labels are clipped.
 
@@ -74,7 +72,7 @@ The preview uses simulated data. The diagnostic test checks the read-only interf
 
 Enable the regeneration page in Settings > Experimental. It displays coolant temperature, exhaust temperature before the DPF, distance since last regeneration and regeneration lock status. Reference thresholds and lock-state interpretation remain unverified across DDE variants.
 
-The observed DID 44BB mapping on the test vehicle is 4 = running and 6 = requested. Other variants may differ. Missing or incorrect readings should be reported with the vehicle model, engine and software version, without VIN or private diagnostic information.
+DPF Monitor recognizes DID 44BB values 1 and 6 as requested, and 2 and 4 as running. When the DDE still reports requested and a fresh exhaust temperature reading upstream of the DPF exceeds 470 °C, the app infers that regeneration is running. Overview, history and cluster notifications use this interpretation. Live Data retains the raw diagnostic reply.
 
 **Forcing a regen is not recommended.** This version does not initiate regeneration, it will be implemented with v0.2.0
 

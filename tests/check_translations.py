@@ -20,6 +20,10 @@ const assert = require('assert'), i = require('./i18n');
 assert.equal(i.t('Regeneration running'), 'Regeneration running');
 i.setLanguage('CN');
 assert.equal(i.t('Regeneration running'), '正在再生');
+i.setLanguage('it');
+assert.equal(i.t('Settings'), 'Impostazioni');
+assert.equal(i.t('Regeneration requested'), 'Rigenerazione richiesta');
+assert.equal(i.t('Regeneration running'), 'Rigenerazione in corso');
 i.setLanguage('en');
 assert.equal(i.t('Regeneration running'), 'Regeneration running');
 '''], cwd=kit, check=True)

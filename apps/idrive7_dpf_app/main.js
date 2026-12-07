@@ -196,12 +196,13 @@ mgu.run({
             if (demoOn()) {
                 if (!demo) demo = new DemoDpf(threshold());
                 if (!demoVals) demoVals = demo.sample();
-                return Object.assign({ demo: true }, demoVals);
+                return Object.assign({ demo: true, stateTemp: demoVals.tDpf }, demoVals);
             }
             demo = null; demoVals = null;
             const out = { demo: false, history: histOdo, coolant: mono() - coolantAt < 15000 ? coolant : null };
             const fastMax = Math.max(15000, (settings.get('rate') || 2) * 5000);
             ALL.forEach((k) => { out[k] = at[k] && mono() - at[k] < (FAST.indexOf(k) >= 0 ? fastMax : 120000) ? live[k] : null; });
+            out.stateTemp = link.available && !fail.regenReq && !fail.tDpf ? out.tDpf : null;
             return out;
         }
 
@@ -244,7 +245,7 @@ mgu.run({
                 cluster.update(null, false, stationary());
                 return;
             }
-            const state = regenerationState(d.regenReq);
+            const state = regenerationState(d.regenReq, d.stateTemp);
             const active = state === 'running' && (d.demo || (!fail.regenReq && link.available));
             if (regen && regen.demo !== d.demo) regen = null;           // switched between demo and the car
             if (active && !regen) {
@@ -281,7 +282,7 @@ mgu.run({
                 if (store.lastDist !== Math.round(d.distSince)) { store.lastDist = Math.round(d.distSince); if (Math.round(d.distSince) % 5 === 0) save(); }
             }
             const freshCluster = !d.demo && link.ready && link.available && !fail.regenReq && !!at.regenReq && mono()-at.regenReq < Math.min(15000,Math.max(6000,(settings.get('rate')||2)*3000));
-            try { cluster.update(d.regenReq, freshCluster, stationary()); } catch(e) { cluster.close(); log.warn('cluster notification: '+e); }
+            try { cluster.update(d.regenReq, freshCluster, stationary(), d.stateTemp); } catch(e) { cluster.close(); log.warn('cluster notification: '+e); }
             if (mono() - lastTrace >= TRACE_S * 1000) {
                 lastTrace = mono();
                 trace.push([lastTrace, d.soot, d.tDpf, d.tOxi, d.dp, d.demo]);
@@ -351,8 +352,8 @@ mgu.run({
             if (running()) {
                 title = 'Regeneration running'; dot = P.heat;
                 sub = 'For ' + dur((mono() - regen.t0) / 1000) + ' min  -  please keep the engine running';
-            } else if (regenerationState(d.regenReq) === 'requested') { title = 'Regeneration requested'; dot = P.warn; sub = 'Waiting for regeneration conditions'; }
-            else if (G.isNum(d.regenReq) && !regenerationState(d.regenReq)) { title = 'Regeneration status unknown'; sub = 'DID 44BB: ' + d.regenReq; }
+            } else if (regenerationState(d.regenReq, d.stateTemp) === 'requested') { title = 'Regeneration requested'; dot = P.warn; sub = 'Waiting for regeneration conditions'; }
+            else if (G.isNum(d.regenReq) && !regenerationState(d.regenReq, d.stateTemp)) { title = 'Regeneration status unknown'; sub = 'DID 44BB: ' + d.regenReq; }
             else if (!G.isNum(d.soot)) { title = 'No data'; sub = why('soot'); }
             else if (d.soot >= thr * 0.9) { title = 'Regeneration due'; dot = P.warn; sub = 'A longer drive at a steady speed helps the filter to clean itself'; }
             else {
@@ -387,7 +388,7 @@ mgu.run({
                 ['Engine time since regeneration', G.isNum(d.timeSince) ? (d.timeSince / 3600).toFixed(1) + ' h' : '--'],
                 ['Average interval', num(d.avgInterval, 0, 'km')],
                 ['Flow resistance', num(d.flowRes, 4)],
-                ['Regeneration status', { idle: 'Inactive', requested: 'Requested', running: 'Running' }[regenerationState(d.regenReq)]
+                ['Regeneration status', { idle: 'Inactive', requested: 'Requested', running: 'Running' }[regenerationState(d.regenReq, d.stateTemp)]
                     || (G.isNum(d.regenReq) ? 'Unknown (' + d.regenReq + ')' : '--')],
                 ['Interruption status', num(d.interrupted, 0)],
                 ['Lock status', num(d.lock, 0)],
@@ -546,7 +547,7 @@ mgu.run({
             }
             if (cv.chrome) {
                 // full-screen layout: the kit's header with the pages as tabs
-                G.frame(cv, P, pages(), page, [d.demo && { text: 'DEMO' }, running() && { text: 'REGENERATING', color: P.heat }, regenerationState(d.regenReq) === 'requested' && { text: 'REQUESTED', color: P.warn }]);
+                G.frame(cv, P, pages(), page, [d.demo && { text: 'DEMO' }, running() && { text: 'REGENERATING', color: P.heat }, regenerationState(d.regenReq, d.stateTemp) === 'requested' && { text: 'REQUESTED', color: P.warn }]);
             } else {
                 // iDrive layout: the HMI's title is over the page; the badges go top right of the page
                 // (a running regeneration: Overview says so in its status, the other pages here)

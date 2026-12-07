@@ -1,3 +1,7 @@
+## 0.1.18
+- Added Italian (Italiano) to Settings → Language. English remains the default.
+- Fixed regeneration monitoring when the DDE continues to report Requested. A fresh pre-DPF exhaust temperature above 470 °C now changes the displayed state to Running. Overview, history and cluster notifications use the same state.
+
 ## 0.1.14
 - KOMBI map overlay explicitly contends for scene ownership independent of Waze.
 - Lower overlay placement and improved two-line test layout.
