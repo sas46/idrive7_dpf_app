@@ -1,8 +1,13 @@
 {
   "name": "Italiano",
   "strings": {
+    "Last": "Ultima",
+    "Distance unit": "Unità di distanza",
+    "Kilometres (km)": "Chilometri (km)",
+    "Miles (mi)": "Miglia (mi)",
+    "Distance between regenerations (mi)": "Distanza tra le rigenerazioni (mi)",
     "Language": "Lingua",
-    "A longer drive at a steady speed helps the filter to clean itself": "Un viaggioa velocità costante favorisce la pulizia automatica del filtro",
+    "A longer drive at a steady speed helps the filter to clean itself": "Un viaggio a velocità costante favorisce la pulizia automatica del filtro",
     "ARE YOU REALLY SURE?": "CONFERMI DI VOLER PROCEDERE?",
     "Always": "Sempre",
     "Ash": "Ceneri",

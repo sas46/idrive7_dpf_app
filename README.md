@@ -16,6 +16,8 @@ A standalone app for monitoring DPF conditions directly on the iDrive display. D
 - GPU rendering through the iDrive 7 Kit.
 - Optional experimental Regeneration page, disabled by default. Its action button is a non-functional placeholder a the moment; no regeneration request is sent. Will be implemented in v0.2.0
 
+Choose **Settings → Distance unit** just above **Temperature unit**. Kilometres are the default. Switching to miles also converts past intervals and the estimated distance to the next regeneration.
+
 ## Screenshots
 
 ### Overview
@@ -122,6 +124,11 @@ Experimental page (development preview with simulated data; not an in-car screen
 | `Demo data` | Settings → Demo data |
 | `Demo: nothing is saved` | History |
 | `Diagnostic link down` | Shared label or kit vocabulary; no dedicated menu item |
+| `Last` | History, most recent completed interval |
+| `Distance unit` | Settings → Distance unit |
+| `Kilometres (km)` | Settings → Distance unit |
+| `Miles (mi)` | Settings → Distance unit |
+| `Distance between regenerations (mi)` | History |
 | `Distance between regenerations (km)` | History |
 | `Distance since last regeneration` | Regeneration |
 | `Distance since regeneration` | Live data → Raw replies |

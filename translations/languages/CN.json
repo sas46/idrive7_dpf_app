@@ -1,6 +1,12 @@
 {
   "name": "简体中文",
   "strings": {
+    "Last": "上次",
+    "Distance unit": "距离单位",
+    "Kilometres (km)": "公里 (km)",
+    "Miles (mi)": "英里 (mi)",
+    "Distance between regenerations (mi)": "两次再生间隔 (mi)",
+    "Distance between regenerations (km)": "两次再生间隔 (km)",
     "At a steady speed": "保持匀速时",
     "Average": "平均",
     "Background": "背景",

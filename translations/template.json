@@ -1,6 +1,11 @@
 {
   "name": "",
   "strings": {
+    "Last": "",
+    "Distance unit": "",
+    "Kilometres (km)": "",
+    "Miles (mi)": "",
+    "Distance between regenerations (mi)": "",
     "Language": "",
     "A longer drive at a steady speed helps the filter to clean itself": "",
     "ARE YOU REALLY SURE?": "",

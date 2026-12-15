@@ -20,7 +20,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, '..', 'runtime', 'fonts')
 FONTDIR = os.environ.get('FONTDIR', '/usr/share/fonts/truetype/ubuntu')
 
-TEXT = ''.join(chr(c) for c in range(32, 127)) + '°μ│·–—…×±²³€↑↓→←✓✕'
+TEXT = 'àèéìòùÀÈÉÌÒÙáíóúÁÍÓÚ' + ''.join(chr(c) for c in range(32, 127)) + '°μ│·–—…×±²³€↑↓→←✓✕'
 DIGITS = '0123456789.,:-+%°/ ' + 'kmhKMHrpmbarpsiVNCFgsxµRPDSWLOT'
 GEAR = '0123456789NRPDSM-'
 
@@ -93,6 +93,8 @@ def main():
         if only and fam not in only:
             continue
         data = {'family': fam, 'source': fname, 'sizes': [bake(fname, var, s, cs) for s, cs in sizes]}
+        if fam in ('label', 'bold', 'light', 'num'):
+            data['cacheKey'] = 'latin-it-rebaked-1'
         p = os.path.join(OUT, fam + '.json')
         json.dump(data, open(p, 'w', encoding='utf-8', newline='\n'), separators=(',', ':'))
         print(f'{fam}: {[s for s, _ in sizes]} -> {os.path.getsize(p) // 1024} KiB')
