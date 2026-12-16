@@ -1,7 +1,7 @@
 {
   "id": "idrive7_dpf_app",
   "title": "DPF Monitor",
-  "version": "0.1.21",
+  "version": "0.1.20",
   "screens": [
     {
       "name": "MAIN",
@@ -40,13 +40,6 @@
           "English"
         ]
       ]
-    },
-    {
-      "key": "showGlowPlugs",
-      "label": "Show 3D VIEW",
-      "type": "bool",
-      "default": true,
-      "reset": 1
     },
     {
       "key": "backgroundMonitor",
@@ -198,6 +191,13 @@
     {
       "key": "experimentalRegen",
       "label": "Enable regeneration page",
+      "group": "Experimental",
+      "type": "bool",
+      "default": false
+    },
+    {
+      "key": "showGlowPlugs",
+      "label": "Show 3D View",
       "group": "Experimental",
       "type": "bool",
       "default": false

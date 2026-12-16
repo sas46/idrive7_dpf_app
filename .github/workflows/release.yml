@@ -23,14 +23,10 @@ jobs:
         run: |
           set -euo pipefail
           VERSION=$(python -c 'import json; print(json.load(open("apps/idrive7_dpf_app/app.json"))["version"])')
-          if [ "$TAG" != "v$VERSION" ]; then
-            echo "::error::Release tag $TAG points to app version $VERSION. Check that the release commit was pushed before tagging."
-            exit 1
-          fi
+          test "$TAG" = "v$VERSION"
           test ! -e oap-sdk
           node tests/readonly-diag.test.js
           python tests/check_translations.py
-          node tests/visibility.test.js
           python tests/check_release.py "dist/idrive7_dpf_app@$VERSION.tgz"
           mkdir -p /tmp/dpf-release-test
           tar -xzf "dist/idrive7_dpf_app@$VERSION.tgz" -C /tmp/dpf-release-test

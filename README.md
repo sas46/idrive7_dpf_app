@@ -25,9 +25,9 @@ Choose **Settings → Distance unit** just above **Temperature unit**. Kilometre
 3. Follow restart instructions in MGU Store if prompted. Select **Check again**. **Ready** means the service replied. Enable notifications and use **Show test notification (ON / OFF)** to check the instrument cluster.
 4. If the option is missing, the installation fails or the service stays unavailable, check the package and connectivity directly in MGU Store. DPF monitoring works without this tool.
 
-## 3D VIEW
+## 3D View
 
-**3D VIEW** is enabled by default. Toggle it under **Settings / Show 3D VIEW**. The cylinder layout remains in **Settings / Experimental**. Select DPF, Glow plugs or EGR using the buttons on the left. The DPF cutaway combines soot load and heat. **Glow plug layout** offers Auto, B37 (3), B47 (4) and B57 (6). A layout does not guarantee individual cylinder readings.
+Enable **Settings → Experimental → Show 3D View**. Select DPF, Glow plugs or EGR using the buttons on the left. The DPF cutaway combines soot load and heat. **Glow plug layout** offers Auto, B37 (3), B47 (4) and B57 (6). A layout does not guarantee individual cylinder readings.
 
 The EGR view uses pre-DPF temperature as a hot-side reference. On recognized D83BX7C0 variants it reads valve and bypass positions, outlet temperature and coolant temperature. Other variants may show partial data or dashes. The 100 °C cooling approximation applies only to simulation. Vehicle readings are never filled with simulated temperatures.
 
@@ -286,19 +286,19 @@ Experimental page (development preview with simulated data; not an in-car screen
 | `not asked yet` | Live data → Raw replies |
 | `please keep the engine running` | Overview |
 | `Glow plug layout` | Settings / Experimental |
-| `Measured power` | 3D VIEW / Glow plugs |
-| `Power draw` | 3D VIEW / Glow plugs |
-| `Target temperature` | 3D VIEW / Glow plugs |
-| `Shared temperature` | 3D VIEW / Glow plugs |
-| `DDE state` | 3D VIEW / Glow plugs |
-| `EGR valve` | 3D VIEW / EGR |
-| `After EGR cooler` | 3D VIEW / EGR |
-| `Bypass` | 3D VIEW / EGR |
-| `Coolant` | 3D VIEW / EGR |
-| `Glow plugs` | 3D VIEW / Glow plugs |
-| `3D VIEW` | Navigation |
-| `Show 3D VIEW` | Settings |
-| `Cylinder` | 3D VIEW / Glow plugs |
+| `Measured power` | 3D View / Glow plugs |
+| `Power draw` | 3D View / Glow plugs |
+| `Target temperature` | 3D View / Glow plugs |
+| `Shared temperature` | 3D View / Glow plugs |
+| `DDE state` | 3D View / Glow plugs |
+| `EGR valve` | 3D View / EGR |
+| `After EGR cooler` | 3D View / EGR |
+| `Bypass` | 3D View / EGR |
+| `Coolant` | 3D View / EGR |
+| `Glow plugs` | 3D View / Glow plugs |
+| `3D View` | Navigation |
+| `Show 3D View` | Settings / Experimental |
+| `Cylinder` | 3D View / Glow plugs |
 | `Cluster Render` | Settings / Instrument cluster / Cluster Render |
 | `Ready` | Settings / Instrument cluster / Cluster Render |
 | `Installing` | Settings / Instrument cluster / Cluster Render |

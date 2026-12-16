@@ -686,6 +686,7 @@ async function runInner(impl) {
          */
         onLayout(fn) { display.onLayout(fn); },
         /** The surface to draw one frame on (record.js Recorder, reused): pass it to ui.image. */
+        pageWidth() { return display.pageWidth(); },
         canvas(w, h) { return display.canvas(w, h); },
         /**
          * Run fn while the page is uncovered. Optional frameDelay() limits the GPU cadence in ms

@@ -4,7 +4,8 @@
     "path": "apps/*",
     "manifest": "app.json",
     "mguHmi": [
-      "ID7"
+      "ID7",
+      "ID8"
     ],
     "build": {
       "python": "kit/tools/build.py",

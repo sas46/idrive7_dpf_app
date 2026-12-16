@@ -580,32 +580,18 @@ mgu.run({
         function pages() {
             const tabs = PAGES.slice();
             if (settings.get('experimentalRegen')) tabs.push('Regeneration');
-            if (settings.get('showGlowPlugs')) tabs.splice(1, 0, '3D VIEW');
+            if (settings.get('showGlowPlugs')) tabs.splice(1, 0, '3D View');
             return tabs;
         }
         /* ---------- screen ---------- */
         let currentPage = 'Overview', model = 'DPF';
-        const display = ctx.display;
-        const pageVisible = () => ctx.manualPreview || (display && display.pageVisible ? display.pageVisible() :
-            ui.isVisible('MAIN') && !ui.isVisible('SETTINGS') && (!ui.hasFocus || ui.hasFocus('MAIN')));
-        function suspendModels() {
-            setEgrOpen(false);
-            setGlowOpen(false);
-            resetForce();
-        }
-        if (display && display.onPageVisibility) display.onPageVisibility(on => {
-            if (!on) suspendModels();
-        });
-        let animatedFlow = false;
         async function render() {
-            if (!pageVisible()) { suspendModels(); return; }
-            animatedFlow = false;
             const P = ID7.palette(settings.get('accent')), d = snap;
             const cv = ctx.canvas(W, H).clear(P.bg);
             const tabs = pages();
             if (!tabs.includes(currentPage)) currentPage = 'Overview';
             const page = tabs.indexOf(currentPage);
-            const threeD = currentPage === '3D VIEW';
+            const threeD = currentPage === '3D View';
             setEgrOpen(threeD && model === 'EGR');
             setGlowOpen(threeD && model === 'Glow plugs');
             if (threeD) {
@@ -635,7 +621,6 @@ mgu.run({
                 const values = d.demo ? egr.simulate(d,previewEgr) : {
                     ...sample, hot:link.available && !fail.tDpf ? d.tDpf : null, coolant:sample.coolant
                 };
-                animatedFlow = values.valve > 0 && (values.feed == null || values.feed > 0);
                 egr.drawEgr(cv,P,values,T,tU(),mono()/1000);
             } else if (threeD) {
                 drawDpf(cv, P, 345, 12, { soot:d.soot, sootMax:threshold(), ash:d.ash, tDpf:d.tDpf, dp:d.dp, T, tUnit:tU() }, true);
@@ -691,20 +676,11 @@ mgu.run({
                 setGlowOpen(false); setEgrOpen(false);
                 currentPage = 'Overview';
             }
-            // Keep the header in sync without drawing a hidden model behind Settings.
-            if (display && display.sheet && display.tabInfo && (k === 'experimentalRegen' || k === 'showGlowPlugs')) {
-                display.tabInfo.tabs = pages();
-                display.tabInfo.sel = display.tabInfo.tabs.indexOf(currentPage);
-            }
         });
-        function frameDelay() {
-            if (animatedFlow) return 33;
-            if (currentPage === 'Overview' && running()) return 50;
-            if (ctx.dpfPreview || (glowOpen && snap.demo)) return 100;
-            return 250;
-        }
+        // every screen refresh (60 fps) with the GPU renderer; 4 fps in software (PNG frames)
+        ctx.loop('MAIN', 4, render);
         snap = data();
-        ctx.loop('MAIN', 4, render, frameDelay);
+        render().then(() => log.info('first frame done')).catch((e) => log.warn('first render: ' + e));
         } };
     },
     async start(ctx) {
