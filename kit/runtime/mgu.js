@@ -688,57 +688,11 @@ async function runInner(impl) {
         /** The surface to draw one frame on (record.js Recorder, reused): pass it to ui.image. */
         canvas(w, h) { return display.canvas(w, h); },
         /**
-         * Run fn while screen `stateName` is visible: once per screen refresh (up to 60 fps)
-         * when the GPU renderer shows it, else about `fps` times a second.
+         * Run fn while the page is uncovered. Optional frameDelay() limits the GPU cadence in ms
+         * between frames. Software rendering uses about `fps` frames per second.
          */
-        loop(stateName, fps, fn) {
-            let timer = null, on = false, running = false, frames = 0, spent = 0;
-            const gpuOn = () => display.active(stateName);
-            const tick = async () => {
-                timer = null;
-                if (!on || running) return;
-                running = true;
-                const t0 = Date.now();
-                try { await fn(); } catch (e) { log.error('loop ' + stateName, e); }
-                running = false;
-                const dt = Date.now() - t0;
-                frames++; spent += dt;
-                // software frames allocate image and PNG buffers; Node 8 frees them lazily, which lets
-                // memory float up to the platform's limit (the app is then killed). Collect regularly.
-                if (!gpuOn() && frames % 3 === 0 && typeof global.gc === 'function') { try { global.gc(); } catch (e) { /* ignore */ } }
-                if (frames % (gpuOn() ? 600 : 100) === 0) {
-                    const n = gpuOn() ? 600 : 100, tm = ui.timing, png = Math.round(tm.png / n), push = Math.round(tm.push / n), all = (spent / n).toFixed(1);
-                    log.info('loop ' + stateName + ': ' + all + ' ms per frame in JS' + (gpuOn() ? ' (GPU renderer)' : ' (draw ' + Math.max(0, all - png - push) + ', png ' + png + ', hmi ' + push + '; asked for ' + fps + ' fps)'));
-                    spent = 0; tm.png = 0; tm.push = 0;
-                }
-                schedule(dt);
-            };
-            const schedule = (dt) => {
-                if (!on || timer !== null || running) return;
-                if (gpuOn()) {
-                    // the renderer sends a tick when it can take the next frame; if this frame was
-                    // not sent (unchanged), look again shortly
-                    // (a tick normally follows a sent frame; 250 ms is the safety net if none comes)
-                    timer = setTimeout(tick, display.gpu.waiting ? 250 : 16);
-                } else timer = setTimeout(tick, Math.max(15, 1000 / fps - (dt || 0)));
-            };
-            display.onTick(() => {
-                // a tick from the renderer, or the renderer went away (then back to the timer)
-                if (!on || running) return;
-                if (timer !== null) { clearTimeout(timer); timer = null; }
-                if (gpuOn()) tick(); else schedule(0);
-            });
-            const set = (v) => {
-                on = v;
-                if (on && timer === null && !running) timer = setTimeout(tick, 0);
-                if (!on && timer !== null) { clearTimeout(timer); timer = null; }
-            };
-            ui.onVisible((name, v) => { if (name === stateName) set(v); });
-            if (ui.isVisible(stateName)) set(true);
-            return {
-                stop: () => set(false),
-                kick: () => { if (on && !running) { if (timer !== null) clearTimeout(timer); timer = setTimeout(tick, 0); } },
-            };
+        loop(stateName, fps, fn, frameDelay) {
+            return display.loop(stateName, fps, fn, frameDelay);
         },
     };
 

@@ -1,3 +1,11 @@
+## 0.1.21
+
+- 3D VIEW is now enabled by default, including on the first launch after upgrading. You can turn it off under **Settings → Show 3D VIEW**, just below Language. The app remembers your choice.
+- Updated the tab label and the Italian and Simplified Chinese translations.
+- The central display stops rendering when the app is in the background. Background monitoring and KOMBI notifications continue according to your settings.
+- Only the visible model is drawn. Opening Settings pauses the model underneath.
+- The refresh rate now adapts to the visible animation, reducing unnecessary work on static screens.
+
 ## 0.1.20
 
 - **KOMBI setup** — Open **Settings → Instrument cluster → Cluster Render** to check the service. When the official package is available, select **Install Cluster Render** and confirm. MGU Store handles installation. Follow any restart instructions and use the test notification to verify the display.
