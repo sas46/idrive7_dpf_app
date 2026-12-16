@@ -49,11 +49,12 @@ function monitor(reader, now, log) {
     };
 }
 
-function demoSample(layout, seconds) {
+function demoSample(layout, seconds, powerPercent) {
     const count = cylinders(layout) || 4;
-    const heat = (1 - Math.cos(seconds * Math.PI / 9)) / 2;
+    const manual = Number.isFinite(powerPercent);
+    const heat = manual ? Math.max(0, Math.min(100, powerPercent)) / 100 : (1 - Math.cos(seconds * Math.PI / 9)) / 2;
     const temperatures = Array.from({ length: count }, (_, i) =>
-        60 + heat * (1020 + 26 * Math.sin(seconds + i * 1.8)));
+        60 + heat * (1020 + 26 * Math.sin((manual ? 0 : seconds) + i * 1.8)));
     return { count, temperatures, target: 60 + heat * 1040, power: heat * 95 * count };
 }
 

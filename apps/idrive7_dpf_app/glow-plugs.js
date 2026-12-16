@@ -33,10 +33,11 @@ function section(name, scale) {
 
 function drawHeat(cv, x, temperature) {
     if (!Number.isFinite(temperature)) return;
-    // Illustrative colour scale only. All displayed values come from the sample.
-    const heat = Math.min(1, Math.max(0, (temperature - 200) / 900));
+    // Visual saturation at the Bosch Duraterm High Speed reference (1030 C).
+    // Higher readings stay red. Never cap the displayed telemetry.
+    const heat = Math.min(1, Math.max(0, (temperature - 200) / (1030 - 200)));
     if (!heat) return;
-    const colour = [255, Math.round(25 + 170 * heat * heat), 6, 255];
+    const colour = [Math.round(115 + 140 * heat), 5, 3, 255];
     for (let r = 46; r > 10; r -= 3) {
         cv.roundRect(x - r, 309 - r, 2 * r, 44 + 2 * r, r, withAlpha(colour, heat * 0.06));
         cv.roundRect(x - r * 1.65, 422 - r * 0.38, r * 3.3, r * 0.76, r * 0.38, withAlpha(colour, heat * 0.038));
@@ -45,7 +46,7 @@ function drawHeat(cv, x, temperature) {
         const w = 22 - i * 2;
         const top = 273 + i * 4;
         cv.roundRect(x - w / 2, top, w, 365 - top, w / 2, withAlpha(colour, heat * 0.52));
-        cv.roundRect(x - w / 2, top + 8, w, 355 - top, w / 2, withAlpha('#fff9b0', heat * heat * 0.27));
+        cv.roundRect(x - w / 2, top + 8, w, 355 - top, w / 2, withAlpha('#ff392a', heat * heat * 0.27));
     }
 }
 

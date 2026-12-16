@@ -6,6 +6,30 @@ const dir = path.resolve(process.argv[2]);
 const { DidReader } = require(path.join(dir, 'kit/dids'));
 const { monitor, demoSample } = require(path.join(dir, 'glow-data'));
 
+for (const layout of ['B37','B47','B57']) {
+    const off = demoSample(layout,9,0), full = demoSample(layout,0,100);
+    assert.strictEqual(off.power,0);
+    assert.strictEqual(full.power,95*full.count);
+    assert.strictEqual(demoSample(layout,5,50).power,full.power/2);
+    assert(full.temperatures.every(t=>t>1000));
+    assert.deepStrictEqual(demoSample(layout,9,null),demoSample(layout,9));
+}
+
+// Check the actual tip and halo paints independently of display units.
+const { drawGlowPlugs } = require(path.join(dir, 'glow-plugs'));
+function paints(temp, shared) {
+    const result = [];
+    const cv = { blit(){}, text(){}, roundRect(x,y,w,h,r,c){ result.push(c); } };
+    drawGlowPlugs(cv, {}, {count:3,temperatures:Array(3).fill(shared ? null : temp),
+        shared:shared ? temp : null}, v => v*1.8+32, 'F');
+    return result;
+}
+assert.strictEqual(paints(60).length,0);
+const hot = paints(1030);
+assert(hot.length && hot.every(([r,g,b])=>r>=4*g && r>=4*b));
+assert.deepStrictEqual(paints(1350,true),hot);
+assert(paints(600)[0][3]<hot[0][3]);
+
 async function check(count) {
     const calls = [];
     const raw = { 0x5956: count, 0x56D2: 2, 0x56E2: 44490, 0x56E3: 38767 };

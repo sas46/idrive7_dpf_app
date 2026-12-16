@@ -5,14 +5,17 @@ const app = path.resolve(process.argv[2] || 'dist/idrive7_dpf_app/source/javascr
 const {monitor, simulate} = require(path.join(app,'egr'));
 const {DidReader} = require(path.join(app,'kit/dids'));
 
-const config = {valve:70,feed:100,inlet:null,bypass:false};
+const config = {valve:70,inlet:null,bypass:false};
 const demo = opts => simulate({tDpf:430,coolant:88},{...config,...opts});
 assert.strictEqual(demo({}).outlet,330);
 assert.strictEqual(demo({bypass:true}).outlet,430);
 assert.strictEqual(demo({inlet:350}).outlet,250);
 assert.strictEqual(demo({inlet:110}).outlet,88);
 assert.strictEqual(demo({valve:0}).outlet,null);
-assert.strictEqual(demo({feed:0}).outlet,null);
+for (const bypass of [0,25,50,100]) {
+    assert.strictEqual(demo({bypass}).outlet,330+bypass);
+    assert.strictEqual(demo({bypass}).bypass,bypass);
+}
 
 async function check() {
     const calls = [];

@@ -1,10 +1,10 @@
-# DPF Monitor for BMW iDrive 7
+# DPF Monitor for BMW iDrive 7 and 8
 
 ![DPF Monitor](apps/idrive7_dpf_app/icon.png)
 
-**Read-only diesel particulate filter monitoring app for BMW MGU (ID7).**
+DPF Monitor displays diesel particulate filter data on BMW MGU. Monitoring was developed on a BMW X5 G05 25d with iDrive 7. The experimental driving regeneration request in 0.2.0 has only been tested with simulated responses.
 
-A standalone app for monitoring DPF conditions directly on the iDrive display. Developed and tested on a BMW X5 G05 25d; other vehicles and DDE variants have not been validated. Feel free to open an issue to fix eventual issues.
+**Compatibility** — Thanks to [Giuseppe Salatino's ID8 work](https://github.com/giuseppesalatino-boop/mgu-apps-id8), the same package is expected to work on ID7 and ID8. I have no access to an ID8 vehicle to test compatibility. The wide layout was checked in the emulator. Store installation and operation on ID8 hardware remain unverified.
 
 ## Features
 
@@ -14,7 +14,7 @@ A standalone app for monitoring DPF conditions directly on the iDrive display. D
 - Automatically starts with MGU in background (can be disabled in settings).
 - Optional KOMBI notifications via [Cluster Render](https://github.com/robertnisipeanu/idrive-apps/tree/main/native/cluster-render).
 - GPU rendering through the iDrive 7 Kit.
-- Optional experimental Regeneration page, disabled by default. The preview button cannot send a regeneration request.
+- Optional experimental Regeneration page, disabled by default. See the diagnostic write warning below.
 
 Choose **Settings → Distance unit** just above **Temperature unit**. Kilometres are the default. Switching to miles also converts past intervals and the estimated distance to the next regeneration.
 
@@ -25,16 +25,27 @@ Choose **Settings → Distance unit** just above **Temperature unit**. Kilometre
 3. Follow restart instructions in MGU Store if prompted. Select **Check again**. **Ready** means the service replied. Enable notifications and use **Show test notification (ON / OFF)** to check the instrument cluster.
 4. If the option is missing, the installation fails or the service stays unavailable, check the package and connectivity directly in MGU Store. DPF monitoring works without this tool.
 
-## 3D View
+## 3D VIEW
 
-Enable **Settings → Experimental → Show 3D View**. Select DPF, Glow plugs or EGR using the buttons on the left. The DPF cutaway combines soot load and heat. **Glow plug layout** offers Auto, B37 (3), B47 (4) and B57 (6). A layout does not guarantee individual cylinder readings.
+**3D VIEW** is enabled by default. Toggle it under **Settings / Show 3D VIEW**. The cylinder layout remains in **Settings / Experimental**. Select DPF, Glow plugs or EGR using the buttons on the left. The DPF cutaway combines soot load and heat. **Glow plug layout** offers Auto, B37 (3), B47 (4) and B57 (6). A layout does not guarantee individual cylinder readings.
 
 The EGR view uses pre-DPF temperature as a hot-side reference. On recognized D83BX7C0 variants it reads valve and bypass positions, outlet temperature and coolant temperature. Other variants may show partial data or dashes. The 100 °C cooling approximation applies only to simulation. Vehicle readings are never filled with simulated temperatures.
 
 ## Screenshots
 
-### Overview
-![Overview](screenshots/overview.gif)
+### Overview during regeneration
+
+The exhaust heats up, soot burns off and the distance counter resets when regeneration finishes.
+
+![DPF Monitor showing a regeneration from the initial request through cooldown](screenshots/overview.gif)
+
+### 3D VIEW — Glow plugs
+
+The B47 view shows the four glow plugs heating up and cooling down as the applied power changes.
+
+![Four glow plugs heating to red and cooling down in the B47 view](screenshots/glow-plugs.gif)
+
+Both animations are accelerated recordings from the ID7 emulator using simulated data.
 
 ### Live Data
 ![Live Data](screenshots/live_data.png)
@@ -43,7 +54,7 @@ The EGR view uses pre-DPF temperature as a hot-side reference. On recognized D83
 ![History](screenshots/history.png)
 
 ### Notifications on Kombi
-![History](screenshots/kombi.jpg)
+![KOMBI notification](screenshots/kombi.jpg)
 
 ## Installation
 
@@ -81,16 +92,20 @@ node kit\tools\preview.js dist\idrive7_dpf_app preview BTN_LIVE BTN_HISTORY
 node tests\readonly-diag.test.js
 ```
 
-The preview uses simulated data. The diagnostic test checks the read-only interface.
+The preview uses simulated data. The release workflow checks read-only monitoring and exercises the separate request path with a mock diagnostic transport.
 
-## WIP and experimental page and limitations
+## Experimental driving regeneration request
 
-Enable the regeneration page in Settings > Experimental. It displays coolant temperature, exhaust temperature before the DPF, distance since last regeneration and regeneration lock status. Reference thresholds and lock-state interpretation remain unverified across DDE variants.
+Monitoring stays read-only by default. **Settings → Experimental → Enable regeneration page** adds the Regeneration tab. Demo mode only simulates confirmation. On a vehicle, **REQUEST REGEN → ARE YOU SURE?** authorizes one diagnostic write. Confirmation expires after 10 seconds or when leaving the page.
 
-DPF Monitor recognizes DID 44BB values 1 and 6 as requested, and 2 and 4 as running. When the DDE still reports requested and a fresh exhaust temperature reading upstream of the DPF exceeds 470 °C, the app infers that regeneration is running. Overview, history and cluster notifications use this interpretation. Live Data retains the raw diagnostic reply.
+**Incorrect use may damage the DPF or engine.** This is a request for a cycle while driving. It cannot start a stationary service regeneration. The DDE decides whether and when to run the cycle. Do not interact with the display while driving.
 
-**Forcing a regen is not recommended.** This version does not initiate regeneration, it will be implemented with v0.2.0
+The method follows [Hubert Rybak's Diesel documentation](https://github.com/Hubert-Rybak/bmw-apps/blob/main/apps/hr_diesel/README.md#request-regeneration). It writes a service record setting the calculated fuel consumption since regeneration (QFL) to 200 L. This changes a stored counter and can affect displayed fuel data. Acceptance only confirms the write. A timeout leaves the outcome unknown. There are no automatic retries and further attempts are blocked for ten minutes.
 
+- The app identifies the DDE via F150 and supports selected DDE 7.x, 8.3 and 9.4 identifiers listed in [regeneration-status.js](apps/idrive7_dpf_app/regeneration-status.js). Matching an identifier does not establish hardware compatibility.
+- The app checks identity, regeneration status and lock again before sending. A nonzero 44C2 shows **REGEN LOCKED** in red. Unknown lock, unknown DDE, missing request status, an existing request or active regeneration also prevent sending.
+- **Too cold** marks coolant at or below 75 °C and upstream exhaust at or below 240 °C. White means above that reference. These indicators do not establish readiness.
+- 44BB values 1 and 6 mean requested, 2 and 4 mean running. A request with fresh upstream exhaust above 470 °C still counts as running. Additional activity indicators are 467E bit 1 and, for DDE 8.3, 5372 bit 0. Each must first be observed low to contribute to monitoring. Raw readings are available in Live Data.
 
 ## Credits and licensing
 
@@ -107,7 +122,6 @@ Experimental page (development preview with simulated data; not an in-car screen
 | English key | Screen or control |
 | --- | --- |
 | `A longer drive at a steady speed helps the filter to clean itself` | Overview |
-| `ARE YOU REALLY SURE?` | Regeneration |
 | `Always` | Settings → Demo data |
 | `Ash` | Overview → filter illustration |
 | `At a steady speed` | Shared label or kit vocabulary; no dedicated menu item |
@@ -130,7 +144,6 @@ Experimental page (development preview with simulated data; not an in-car screen
 | `Connecting` | Live data → Raw replies, KOMBI / Cluster Render status |
 | `Connecting...` | Shared label or kit vocabulary; no dedicated menu item |
 | `Current conditions / reference requirements` | Regeneration |
-| `DDE command unverified. Nothing sent.` | Regeneration |
 | `DEMO` | Overview → filter illustration |
 | `DPF Monitor` | Shared label or kit vocabulary; no dedicated menu item |
 | `DRIVE` | Shared label or kit vocabulary; no dedicated menu item |
@@ -158,7 +171,6 @@ Experimental page (development preview with simulated data; not an in-car screen
 | `Exhaust temperature before DPF` | Overview, Live data → Raw replies |
 | `Exhaust temperature before oxi cat` | Live data → Raw replies |
 | `Experimental` | Settings → Enable regeneration page, Regeneration |
-| `FORCE REGEN` | Regeneration |
 | `FORCING REGEN IS NOT RECOMMENDED` | Regeneration |
 | `Fahrenheit` | Settings → Temperature unit |
 | `Flow resistance` | Live data |
@@ -213,7 +225,6 @@ Experimental page (development preview with simulated data; not an in-car screen
 | `Persistent notification bar` | Settings → Notification display mode |
 | `Pressure` | Live data, Overview → filter illustration |
 | `Pressure difference` | Live data, Overview → filter illustration, Live data → Raw replies |
-| `Preview only. DDE command unavailable.` | Regeneration |
 | `Process` | Shared label or kit vocabulary; no dedicated menu item |
 | `REGENERATING` | Shared label or kit vocabulary; no dedicated menu item |
 | `Rate` | Shared label or kit vocabulary; no dedicated menu item |
@@ -222,7 +233,6 @@ Experimental page (development preview with simulated data; not an in-car screen
 | `Reading...` | History |
 | `Red` | Settings → Highlight colour, Overview → filter illustration |
 | `Red from` | Shared label or kit vocabulary; no dedicated menu item |
-| `Reference values only; DDE-specific conditions unverified.` | Regeneration |
 | `Regeneration` | Overview, Live data, History, Regeneration, KOMBI / Cluster Render status, Navigation |
 | `Regeneration at approx.` | Overview |
 | `Regeneration completed` | Settings → Regeneration completed, KOMBI / Cluster Render status |
@@ -244,8 +254,6 @@ Experimental page (development preview with simulated data; not an in-car screen
 | `Replies` | Live data → Raw replies |
 | `Requested` | Live data |
 | `Requests` | Live data → Raw replies |
-| `Required: No (verify DID mapping)` | Regeneration |
-| `Required: not yet verified` | Regeneration |
 | `Running` | Live data, History |
 | `SCENE` | Shared label or kit vocabulary; no dedicated menu item |
 | `SETTINGS` | Shared label or kit vocabulary; no dedicated menu item |
@@ -286,19 +294,19 @@ Experimental page (development preview with simulated data; not an in-car screen
 | `not asked yet` | Live data → Raw replies |
 | `please keep the engine running` | Overview |
 | `Glow plug layout` | Settings / Experimental |
-| `Measured power` | 3D View / Glow plugs |
-| `Power draw` | 3D View / Glow plugs |
-| `Target temperature` | 3D View / Glow plugs |
-| `Shared temperature` | 3D View / Glow plugs |
-| `DDE state` | 3D View / Glow plugs |
-| `EGR valve` | 3D View / EGR |
-| `After EGR cooler` | 3D View / EGR |
-| `Bypass` | 3D View / EGR |
-| `Coolant` | 3D View / EGR |
-| `Glow plugs` | 3D View / Glow plugs |
-| `3D View` | Navigation |
-| `Show 3D View` | Settings / Experimental |
-| `Cylinder` | 3D View / Glow plugs |
+| `Measured power` | 3D VIEW / Glow plugs |
+| `Power draw` | 3D VIEW / Glow plugs |
+| `Target temperature` | 3D VIEW / Glow plugs |
+| `Shared temperature` | 3D VIEW / Glow plugs |
+| `DDE state` | 3D VIEW / Glow plugs |
+| `EGR valve` | 3D VIEW / EGR |
+| `After EGR cooler` | 3D VIEW / EGR |
+| `Bypass` | 3D VIEW / EGR |
+| `Coolant` | 3D VIEW / EGR |
+| `Glow plugs` | 3D VIEW / Glow plugs |
+| `3D VIEW` | Navigation |
+| `Show 3D VIEW` | Settings |
+| `Cylinder` | 3D VIEW / Glow plugs |
 | `Cluster Render` | Settings / Instrument cluster / Cluster Render |
 | `Ready` | Settings / Instrument cluster / Cluster Render |
 | `Installing` | Settings / Instrument cluster / Cluster Render |
@@ -321,3 +329,31 @@ Experimental page (development preview with simulated data; not an in-car screen
 | `Close` | Settings / Cluster Render card |
 | `Back` | Settings / submenus |
 | `Done` | Settings / main list |
+| `DDE variant` | Live Data / Raw replies |
+| `Operating mode` | Live Data / Raw replies |
+| `Aftertreatment status` | Live Data / Raw replies |
+| `REGEN LOCKED` | Regeneration |
+| `Lock status unavailable` | Regeneration |
+| `Unsupported DDE` | Regeneration |
+| `Checking DDE...` | Regeneration |
+| `Vehicle request unavailable` | Regeneration |
+| `Request cooldown` | Regeneration |
+| `Request simulated. Nothing sent.` | Regeneration |
+| `Request cancelled` | Regeneration |
+| `DDE not verified` | Regeneration |
+| `DDE accepted the request` | Regeneration |
+| `DDE refused the request` | Regeneration |
+| `No confirmation from DDE` | Regeneration |
+| `Reference values only` | Regeneration |
+| `Too cold` | Regeneration |
+| `Driving regeneration only.` | Regeneration |
+| `The vehicle must be moving for the cycle to run.` | Regeneration |
+| `The DDE decides when regeneration starts.` | Regeneration |
+| `ARE YOU SURE?` | Regeneration |
+| `REQUEST REGEN` | Regeneration |
+| `Press twice to confirm` | Regeneration |
+| `Reference` | Regeneration |
+| `Writes the DDE fuel counter (QFL) to 200 L.` | Regeneration / confirmation |
+| `Keep this on to track regenerations while using other apps.` | Settings / Background monitoring |
+| `If you turn it off, monitoring and KOMBI alerts pause when you leave DPF Monitor.` | Settings / Background monitoring |
+| `Regeneration history may be incomplete.` | Settings / Background monitoring |

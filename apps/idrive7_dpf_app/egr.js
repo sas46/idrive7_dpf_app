@@ -36,11 +36,13 @@ function monitor(reader, now) {
 }
 
 function simulate(d, options) {
-    const {valve, bypass, inlet, feed} = options;
+    const {valve, inlet} = options;
+    const bypass = typeof options.bypass === 'boolean' ? Number(options.bypass)*100 :
+        Math.max(0,Math.min(100,options.bypass || 0));
     const hot = inlet == null ? d.tDpf : inlet;
-    const flowing = valve > 0 && feed > 0;
-    return {valve,bypass:bypass ? 100 : 0, hot, coolant:d.coolant, feed,
-        outlet: flowing && Number.isFinite(hot) ? (bypass ? hot : Math.min(hot, Math.max(d.coolant, hot-100))) : null};
+    const cooled = Math.min(hot, Math.max(d.coolant, hot-100));
+    const outlet = valve > 0 && Number.isFinite(hot) ? cooled + (hot-cooled)*bypass/100 : null;
+    return {valve,bypass,hot,coolant:d.coolant,outlet};
 }
 
 let art;
@@ -68,7 +70,7 @@ function drawEgr(cv,P,data,T,unit,seconds) {
         cv.text(value,cx,baseline+32,31,colour || P.text,{align:'center',font:'light'});
     }
     const {valve,bypass,hot,outlet,coolant} = data;
-    const flow = valid(valve) ? Math.max(0,Math.min(1,valve/100)) * (data.feed == null ? 1 : data.feed/100) : 0;
+    const flow = valid(valve) ? Math.max(0,Math.min(1,valve/100)) : 0;
     const orange = [255,94,15], cold = [54,202,255];
     // Paths show the valve routing, not a measured mass flow.
     function stream(left,right,cy,height,amount,cooled) {

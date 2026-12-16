@@ -1,10 +1,12 @@
-# DPF Monitor v0.1.20
+# DPF Monitor v0.2.0
 
-- **KOMBI setup** — Open **Settings → Instrument cluster → Cluster Render** to check the service. When the official package is available, select **Install Cluster Render** and confirm. MGU Store handles installation. Follow any restart instructions and use the test notification to verify the display.
-- **Overview** — A sharper turbo and DPF cutaway shows soot buildup and ceramic heating independently. The top bar keeps the same layout when the Regeneration tab is hidden.
-- **3D View** — Enable **Settings → Experimental → Show 3D View** to switch between DPF, Glow plugs and EGR. Choose Auto or a three-, four- or six-cylinder glow plug layout.
-- **Languages** — Updated Italian and Simplified Chinese translations.
+- Added an experimental driving regeneration request. Enable it under **Settings → Experimental → Enable regeneration page**. It is off by default.
+- Added two-step confirmation, a **REGEN LOCKED** warning and a ten-minute cooldown. A locked DDE or an unknown lock status prevents sending.
+- Added blue **Too cold** indicators for coolant and exhaust temperatures.
+- Improved regeneration detection with DIDs 467E and 5372 alongside 44BB.
+- Added an ID8 wide layout and listed the same package for ID7 and ID8 in MGU Store.
+- Updated the background monitoring explanation, glow plug colors, Italian and Simplified Chinese translations, and Store description.
 
-Cluster Render is optional. If the install option is unavailable, check Cluster Render directly in MGU Store. Diagnostic coverage varies by DDE. Vehicle diagnostics remain read-only.
+**Vehicle testing** — The new request and ID8 compatibility have only been tested in simulation. On a vehicle, confirming the request writes the DDE fuel counter since the last regeneration (QFL) to 200 L. The DDE decides whether and when to start a driving cycle. Stationary regeneration is not supported. Incorrect use may damage the DPF or engine.
 
-The build and automated tests passed locally. The Store installation flow was tested with simulated responses and still needs in-car verification.
+Thanks to Giuseppe Salatino for the ID8 work and Hubert Rybak for documenting the request method.

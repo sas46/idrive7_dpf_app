@@ -105,6 +105,7 @@ class Display {
         this.labels = {};                            // bar labels the app changed (ui.text)
         this.barOff = 0;                             // how far the HMI has scrolled its bar left
         this.tickHandlers = [];
+        this.pageHandlers = [];
         this.layoutHandlers = [];                    // ctx.onLayout: where the frame goes changed
         this.bgShown = null;
         this.place = null;
@@ -130,6 +131,8 @@ class Display {
             if (k === 'theme') this.bgShown = null;
             if (k === 'renderer') this._mode();
         });
+        this.ui.onVisible(() => this._pageChanged());
+        if (this.ui.onFocus) this.ui.onFocus(() => this._pageChanged());
         this._mode();
         // slim bar: light the button the controller is on (HMI focus events) and flash on press
         (this.screen.buttons || []).forEach((b) => {
@@ -177,7 +180,7 @@ class Display {
         // mgu-render/1 for every app that draws no pixel images (Doom: "chrome": false)
         const native = this.screen.chrome !== false && process.env.MGU_RENDERD_PROTO !== 'upstream';
         const gpu = this.gpu = new RenderClient(this.spec.id, this.log, Object.assign({ native }, file ? { file } : {}));
-        gpu.on('ready', () => { if (this.gpu !== gpu) return; this._place(); this._syncVisible(); this._grab(); });
+        gpu.on('ready', () => { if (this.gpu !== gpu) return; gpu.front = null; this._place(); this._syncVisible(); this._grab(); this._pageChanged(); });
         gpu.on('tick', () => { if (this.gpu === gpu) { this.tickT = Date.now(); this.tickHandlers.forEach((fn) => fn()); } });
         gpu.on('close', () => { if (this.gpu === gpu) { clearTimeout(this.frontTimer); this.blocked = false; this._lost(); } });
         gpu.on('stats', (s) => { this.gpuStats = s; });
@@ -187,6 +190,8 @@ class Display {
         gpu.on('state', (st) => {
             if (this.gpu !== gpu) return;
             clearTimeout(this.frontTimer);
+            gpu.front = st.front;
+            this._pageChanged();
             if (st.front) {
                 this._ctlRetry(gpu);
                 if (this.blocked) { this.blocked = false; this.log.info('display: renderer has the app in front again'); this.lastWords = null; this._syncVisible(); this._grab(); this._hmiBar(); }
@@ -261,7 +266,7 @@ class Display {
         const tl = this._tabList();
         if (i === tl.settings) { if (!(this.sheet && this.sheet.settings)) this._click('BTN_SETTINGS'); return; }
         const closed = !!this.sheet;
-        this.closeSheet();
+        this.closeSheet(!!this.onTab);
         if (this.onTab) try { Promise.resolve(this.onTab(i, closed)).catch((e) => this.log.error('tab', e)); } catch (e) { this.log.error('tab', e); }
     }
     /**
@@ -292,19 +297,22 @@ class Display {
         if (!this.sheet) this.saved = this.app;          // the app's last frame, back when the sheet closes
         this.sheetHead = false;
         this.sheet = sheet; this.sheetDown = -1;
-        if (!this.sheetTimer) this.sheetTimer = setInterval(() => this._paintSheet(), 33);   // scrolling glides
+        this._pageChanged();
         this._paintSheet();
         return true;
     }
-    closeSheet() {
+    closeSheet(switchingTab) {
         if (!this.sheet) return;
         const sh = this.sheet;
         this.sheet = null; this.sheetTargets = null; this.sheetHead = false;
         if (this.sheetTimer) { clearInterval(this.sheetTimer); this.sheetTimer = null; }
         if (this.saved) { this.app = this.saved; this.saved = null; }
         this.lastWords = null;
-        this._repaint();
-        this.tickHandlers.forEach((fn) => fn());         // the app draws its next frame
+        this._pageChanged();
+        if (!switchingTab) {
+            this._repaint();
+            this.tickHandlers.forEach((fn) => fn());
+        }
         if (sh.onClose) try { sh.onClose(); } catch (e) { this.log.error(e); }
     }
     /** Run fn (the sheet's press, back or a target's act; from the socket's data handler) and act on what it returns. */
@@ -319,7 +327,8 @@ class Display {
         if (!this.active() || !this.place.full) return;
         const L = this.last, sc = this.place.scale;
         if (!L) return;
-        const r = this.sheetRec && this.sheetRec.textScale === sc ? this.sheetRec : (this.sheetRec = new Recorder(PAGE.w, PAGE.h, { textScale: sc }));
+        const pw = this.pageWidth();
+        const r = this.sheetRec && this.sheetRec.textScale === sc && this.sheetRec.w === pw ? this.sheetRec : (this.sheetRec = new Recorder(pw, PAGE.h, { textScale: sc }));
         r.reset();
         r.extra = this.place.extra || 0;
         let targets = [];
@@ -530,7 +539,8 @@ class Display {
         // Where the kit runs the screen and only an HMI popup (Option, a call) covers it, the HMI's image
         // stays plain: the renderer's picture comes back when the popup goes.
         const L = this.last;
-        if (L && !this.active() && this.ui.isVisible(this.screen.name)) {
+        this._pageChanged();
+        if (L && !this.active() && this.pageVisible()) {
             const plain = this.ownable() && !this.blocked;
             const cv = new Canvas(L.w, L.h);
             if (plain) cv.clear(this.theme().bg); else play(L.frame.words(), cv);
@@ -575,11 +585,19 @@ class Display {
             // iDrive 7: the surface covers the whole screen, so the HMI's own bar can't show under the back
             // arrow column; the page content goes right of that column. iDrive 8: the area under its status bar
             const a = HMI.area ? this._area(HMI) : { x: 0, y: 0, w: scr.w, h: scr.h };
-            const w = a.w - HMI.left, h = a.h, src = FULL.src;
+            const w = a.w - HMI.left, h = a.h;
             const ah = h - this.headH() - this.barH();
-            const s = Math.floor(Math.min(w / src.w, ah / src.h) * 1000) / 1000;
+            let src = FULL.src, s, pageW = PAGE.w;
+            if (HMI === HMI8 && this.screen && this.screen.wide) {
+                // a wide page (app.json "wide": true, mgu-apps-id8): as high as on iDrive 7 (520), as wide as iDrive 8's
+                // area then allows (about 2200): the app reads ctx.pageWidth() and lays its page out across it
+                src = Object.assign({}, src, { y: 0, h: PAGE.h });
+                s = Math.floor((ah / src.h) * 1000) / 1000;
+                pageW = Math.max(PAGE.w, 2 * Math.floor((w / s + 2 * src.x) / 2));
+                src = Object.assign({}, src, { w: pageW - 2 * src.x });
+            } else s = Math.floor(Math.min(w / src.w, ah / src.h) * 1000) / 1000;
             pl = {
-                x: a.x, y: a.y, w: a.w, h, full: true,
+                x: a.x, y: a.y, w: a.w, h, full: true, pageW,
                 scale: s,
                 ox: HMI.left + Math.round((w - src.w * s) / 2 - src.x * s),
                 oy: Math.round(this.headH() + (ah - src.h * s) / 2 - src.y * s),
@@ -656,12 +674,102 @@ class Display {
         if (on) this.lastWords = null;
     }
 
+    // A settings sheet owns the surface. The page below it needs neither frames nor model polling.
+    pageVisible() {
+        return !this.sheet && this._surfaceVisible();
+    }
+    _surfaceVisible() {
+        return this._shown() && !(this.gpu && this.gpu.ready && this.gpu.front === false);
+    }
+    onPageVisibility(fn) { this.pageHandlers.push(fn); }
+    _pageChanged() {
+        const surface = this._surfaceVisible();
+        if (!surface && this.sheetTimer) { clearInterval(this.sheetTimer); this.sheetTimer = null; }
+        if (surface && this.sheet && !this.sheetTimer) this.sheetTimer = setInterval(() => this._paintSheet(), 33);
+        const shown = this.pageVisible();
+        if (shown === this.pageShown) return;
+        this.pageShown = shown;
+        this.pageHandlers.forEach(fn => fn(shown));
+    }
+
     /** GPU path usable for this screen right now? */
     active(stateName) {
-        return !!(this.gpu && this.gpu.ready && this.place && !this.blocked && (!stateName || stateName === this.screen.name) && this._shown());
+        return !!(this.gpu && this.gpu.ready && this.place && !this.blocked && (!stateName || stateName === this.screen.name) && this._surfaceVisible());
+    }
+
+    // Shared by the head unit and the live emulator. The page can limit its own GPU cadence.
+    loop(stateName, fps, fn, frameDelay) {
+        const display = this, ui = this.ui, log = this.log;
+        let timer = null, on = false, running = false, frames = 0, spent = 0;
+        let due = 0;
+        const gpuOn = () => display.active(stateName);
+        const tick = async () => {
+            timer = null;
+            if (!on || running) return;
+            running = true;
+            const t0 = Date.now();
+            try { await fn(); } catch (e) { log.error('loop ' + stateName, e); }
+            running = false;
+            const dt = Date.now() - t0;
+            frames++; spent += dt;
+            // software frames allocate image and PNG buffers; Node 8 frees them lazily, which lets
+            // memory float up to the platform's limit (the app is then killed). Collect regularly.
+            if (!gpuOn() && frames % 3 === 0 && typeof global.gc === 'function') { try { global.gc(); } catch (e) { /* ignore */ } }
+            if (frames % (gpuOn() ? 600 : 100) === 0) {
+                const n = gpuOn() ? 600 : 100, tm = ui.timing, png = Math.round(tm.png / n), push = Math.round(tm.push / n), all = (spent / n).toFixed(1);
+                log.info('loop ' + stateName + ': ' + all + ' ms per frame in JS' + (gpuOn() ? ' (GPU renderer)' : ' (draw ' + Math.max(0, all - png - push) + ', png ' + png + ', hmi ' + push + '; asked for ' + fps + ' fps)'));
+                spent = 0; tm.png = 0; tm.push = 0;
+            }
+            schedule(dt);
+        };
+        const schedule = (dt) => {
+            if (!on || timer !== null || running) return;
+            if (frameDelay && gpuOn()) {
+                // Wait for both the page interval and the GPU acknowledgement.
+                // Keep the 250 ms watchdog for a dropped acknowledgement.
+                const delay = Math.max(8, frameDelay() - (dt || 0));
+                due = Date.now() + delay;
+                timer = setTimeout(tick, display.gpu.waiting ? Math.max(250, delay) : delay);
+            } else if (gpuOn()) {
+                // the renderer sends a tick when it can take the next frame; if this frame was
+                // not sent (unchanged), look again shortly
+                // (a tick normally follows a sent frame; 250 ms is the safety net if none comes)
+                timer = setTimeout(tick, display.gpu.waiting ? 250 : 16);
+            } else timer = setTimeout(tick, Math.max(15, 1000 / fps - (dt || 0)));
+        };
+        display.onTick(() => {
+            // a tick from the renderer, or the renderer went away (then back to the timer)
+            if (!on || running) return;
+            if (frameDelay && gpuOn()) {
+                if (display.gpu.waiting) return;
+                if (timer !== null) clearTimeout(timer);
+                timer = setTimeout(tick, Math.max(0, due - Date.now()));
+                return;
+            }
+            if (timer !== null) { clearTimeout(timer); timer = null; }
+            if (gpuOn()) tick(); else schedule(0);
+        });
+        const set = (v) => {
+            on = v;
+            if (!on) due = 0;
+            if (on && timer === null && !running) timer = setTimeout(tick, 0);
+            if (!on && timer !== null) { clearTimeout(timer); timer = null; }
+        };
+        if (display.screen && stateName === display.screen.name) {
+            display.onPageVisibility(set);
+            set(display.pageVisible());
+        } else {
+            ui.onVisible((name, v) => { if (name === stateName) set(v); });
+            set(ui.isVisible(stateName));
+        }
+        return {
+            stop: () => set(false),
+            kick: () => { if (on && !running) { if (timer !== null) clearTimeout(timer); timer = setTimeout(tick, 0); } },
+        };
     }
 
     /** The surface to draw a frame on (reused). */
+    pageWidth() { return this.active() && this.place.full && this.place.pageW || PAGE.w; }
     canvas(w, h) {
         const scale = this.active() ? this.place.scale : 1;
         const key = w + 'x' + h + '@' + scale;
