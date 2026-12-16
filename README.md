@@ -18,6 +18,25 @@ DPF Monitor displays diesel particulate filter data on BMW MGU. Monitoring was d
 
 Choose **Settings → Distance unit** just above **Temperature unit**. Kilometres are the default. Switching to miles also converts past intervals and the estimated distance to the next regeneration.
 
+## Screenshots
+
+### Overview during regeneration
+
+![DPF Monitor showing a regeneration](screenshots/overview.gif)
+
+![Four glow plugs heating to red and cooling down](screenshots/glow-plugs.gif)
+
+![EGR](screenshots/egr.gif)
+
+### Live Data
+![Live Data](screenshots/live_data.png)
+
+### Regeneration History
+![History](screenshots/history.png)
+
+### Notifications on Kombi
+![KOMBI notification](screenshots/kombi.jpg)
+
 ## KOMBI notification setup
 
 1. In full-screen mode open **Settings → Instrument cluster (requires Cluster Render) → Cluster Render**. Enabling notifications also checks availability.
@@ -30,31 +49,6 @@ Choose **Settings → Distance unit** just above **Temperature unit**. Kilometre
 **3D VIEW** is enabled by default. Toggle it under **Settings / Show 3D VIEW**. The cylinder layout remains in **Settings / Experimental**. Select DPF, Glow plugs or EGR using the buttons on the left. The DPF cutaway combines soot load and heat. **Glow plug layout** offers Auto, B37 (3), B47 (4) and B57 (6). A layout does not guarantee individual cylinder readings.
 
 The EGR view uses pre-DPF temperature as a hot-side reference. On recognized D83BX7C0 variants it reads valve and bypass positions, outlet temperature and coolant temperature. Other variants may show partial data or dashes. The 100 °C cooling approximation applies only to simulation. Vehicle readings are never filled with simulated temperatures.
-
-## Screenshots
-
-### Overview during regeneration
-
-The exhaust heats up, soot burns off and the distance counter resets when regeneration finishes.
-
-![DPF Monitor showing a regeneration from the initial request through cooldown](screenshots/overview.gif)
-
-### 3D VIEW — Glow plugs
-
-The B47 view shows the four glow plugs heating up and cooling down as the applied power changes.
-
-![Four glow plugs heating to red and cooling down in the B47 view](screenshots/glow-plugs.gif)
-
-Both animations are accelerated recordings from the ID7 emulator using simulated data.
-
-### Live Data
-![Live Data](screenshots/live_data.png)
-
-### Regeneration History
-![History](screenshots/history.png)
-
-### Notifications on Kombi
-![KOMBI notification](screenshots/kombi.jpg)
 
 ## Installation
 
