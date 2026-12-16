@@ -12,7 +12,7 @@
  *   title       the header's text
  *
  *   listSheet(settings)     the app's settings: a row per setting, a list of values to pick from; opts.extra: the
- *                           app's own rows at the very bottom ({ label, value, open() -> a sheet shown in its place,
+ *                           app's own rows in a group or at the bottom ({ label, value, open() -> a sheet shown in its place,
  *                           its Back / 'close' back to the settings })
  *   cardSheet(spec)         a card: title, rows of label and value, action buttons
  *   list(), pill()          the settings' scrolling rows and round buttons, for an app's own sheets
@@ -126,7 +126,10 @@ function listSheet(settings, title, opts) {
             if (!s.group) { out.push(s); return; }
             if (!out.some((e) => e.group === s.group)) out.push({ group: s.group, items: [] });
         });
-        if (!group) extra().forEach((x) => out.push({ extra: x }));
+        extra().forEach(x => {
+            if (group && group === x.group) out.splice(1, 0, { extra: x });
+            else if (!group && !x.group) out.push({ extra: x });
+        });
         return out;
     };
     const sh = {

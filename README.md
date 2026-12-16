@@ -12,11 +12,24 @@ A standalone app for monitoring DPF conditions directly on the iDrive display. D
 - Live Data with recent trends and optional raw diagnostic replies.
 - Regeneration history and demo mode.
 - Automatically starts with MGU in background (can be disabled in settings).
-- Regeneration notifications on Kombi (it needs [cluter-renderer](https://github.com/robertnisipeanu/idrive-apps/tree/main/native/cluster-render) from MGU Store)
+- Optional KOMBI notifications via [Cluster Render](https://github.com/robertnisipeanu/idrive-apps/tree/main/native/cluster-render).
 - GPU rendering through the iDrive 7 Kit.
-- Optional experimental Regeneration page, disabled by default. Its action button is a non-functional placeholder a the moment; no regeneration request is sent. Will be implemented in v0.2.0
+- Optional experimental Regeneration page, disabled by default. The preview button cannot send a regeneration request.
 
 Choose **Settings → Distance unit** just above **Temperature unit**. Kilometres are the default. Switching to miles also converts past intervals and the estimated distance to the next regeneration.
+
+## KOMBI notification setup
+
+1. In full-screen mode open **Settings → Instrument cluster (requires Cluster Render) → Cluster Render**. Enabling notifications also checks availability.
+2. If the service is missing and MGU Store offers the official tool from `robertnisipeanu/idrive-apps`, select **Install Cluster Render**. Check the version and choose **Confirm installation** or **Cancel**. The app asks [MGU Store](https://github.com/robertnisipeanu/mgu-store/blob/main/native/mgu-updater/README.md#the-socket) to install the tool once. It never reboots the unit.
+3. Follow restart instructions in MGU Store if prompted. Select **Check again**. **Ready** means the service replied. Enable notifications and use **Show test notification (ON / OFF)** to check the instrument cluster.
+4. If the option is missing, the installation fails or the service stays unavailable, check the package and connectivity directly in MGU Store. DPF monitoring works without this tool.
+
+## 3D View
+
+Enable **Settings → Experimental → Show 3D View**. Select DPF, Glow plugs or EGR using the buttons on the left. The DPF cutaway combines soot load and heat. **Glow plug layout** offers Auto, B37 (3), B47 (4) and B57 (6). A layout does not guarantee individual cylinder readings.
+
+The EGR view uses pre-DPF temperature as a hot-side reference. On recognized D83BX7C0 variants it reads valve and bypass positions, outlet temperature and coolant temperature. Other variants may show partial data or dashes. The 100 °C cooling approximation applies only to simulation. Vehicle readings are never filled with simulated temperatures.
 
 ## Screenshots
 
@@ -272,3 +285,39 @@ Experimental page (development preview with simulated data; not an in-car screen
 | `iDrive (title and buttons by the HMI)` | Settings → Screen layout |
 | `not asked yet` | Live data → Raw replies |
 | `please keep the engine running` | Overview |
+| `Glow plug layout` | Settings / Experimental |
+| `Measured power` | 3D View / Glow plugs |
+| `Power draw` | 3D View / Glow plugs |
+| `Target temperature` | 3D View / Glow plugs |
+| `Shared temperature` | 3D View / Glow plugs |
+| `DDE state` | 3D View / Glow plugs |
+| `EGR valve` | 3D View / EGR |
+| `After EGR cooler` | 3D View / EGR |
+| `Bypass` | 3D View / EGR |
+| `Coolant` | 3D View / EGR |
+| `Glow plugs` | 3D View / Glow plugs |
+| `3D View` | Navigation |
+| `Show 3D View` | Settings / Experimental |
+| `Cylinder` | 3D View / Glow plugs |
+| `Cluster Render` | Settings / Instrument cluster / Cluster Render |
+| `Ready` | Settings / Instrument cluster / Cluster Render |
+| `Installing` | Settings / Instrument cluster / Cluster Render |
+| `Restart required` | Settings / Instrument cluster / Cluster Render |
+| `Not installed` | Settings / Instrument cluster / Cluster Render |
+| `Installation failed` | Settings / Instrument cluster / Cluster Render |
+| `Service unavailable` | Settings / Instrument cluster / Cluster Render |
+| `Check MGU Store` | Settings / Instrument cluster / Cluster Render |
+| `Checking availability` | Settings / Instrument cluster / Cluster Render |
+| `Install Cluster Render via MGU Store?` | Settings / Instrument cluster / Cluster Render |
+| `Required only for KOMBI notifications.` | Settings / Instrument cluster / Cluster Render |
+| `Use the test notification to verify the display.` | Settings / Instrument cluster / Cluster Render |
+| `Follow the restart instructions in MGU Store.` | Settings / Instrument cluster / Cluster Render |
+| `Please wait.` | Settings / Instrument cluster / Cluster Render |
+| `Open MGU Store and check Cluster Render, then try again.` | Settings / Instrument cluster / Cluster Render |
+| `Cancel` | Settings / Instrument cluster / Cluster Render |
+| `Confirm installation` | Settings / Instrument cluster / Cluster Render |
+| `Check again` | Settings / Instrument cluster / Cluster Render |
+| `Install Cluster Render` | Settings / Instrument cluster / Cluster Render |
+| `Close` | Settings / Cluster Render card |
+| `Back` | Settings / submenus |
+| `Done` | Settings / main list |

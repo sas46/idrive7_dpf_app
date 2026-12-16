@@ -10,7 +10,7 @@ with tarfile.open(p, 'r:gz') as t:
         assert parts[0] == 'package' and '..' not in parts, m.name
         assert m.isfile() or m.isdir(), m.name
         assert 'oap-sdk' not in parts and 'oap-sdk.zip' not in parts, m.name
-    for name in ('package.json', 'javascript/app.js', 'javascript/kit/mgu.js', 'rhmiData/application.json'):
+    for name in ('package.json', 'javascript/app.js', 'javascript/cluster-install.js', 'javascript/kit/mgu.js', 'rhmiData/application.json'):
         assert 'package/' + name in names, name
     pkg = json.load(t.extractfile('package/package.json'))
     assert p.name == f"{pkg['name']}@{pkg['version']}.tgz"

@@ -1,3 +1,10 @@
+## 0.1.20
+
+- **KOMBI setup** — Open **Settings → Instrument cluster → Cluster Render** to check the service. When the official package is available, select **Install Cluster Render** and confirm. MGU Store handles installation. Follow any restart instructions and use the test notification to verify the display.
+- **Overview** — A sharper turbo and DPF cutaway shows soot buildup and ceramic heating independently. The top bar keeps the same layout when the Regeneration tab is hidden.
+- **3D View** — Enable **Settings → Experimental → Show 3D View** to switch between DPF, Glow plugs and EGR. Choose Auto or a three-, four- or six-cylinder glow plug layout.
+- **Languages** — Updated Italian and Simplified Chinese translations.
+
 ## 0.1.19
 - Choose kilometres or miles in Settings → Distance unit, just above Temperature unit. Kilometres are the default.
 - The selected unit applies to Overview, Live Data, History and the Regeneration page, including the estimated distance to the next regeneration.

@@ -26,13 +26,17 @@ jobs:
           test "$TAG" = "v$VERSION"
           test ! -e oap-sdk
           node tests/readonly-diag.test.js
-          python kit/tools/build.py --no-sdk idrive7_dpf_app
+          python tests/check_translations.py
           python tests/check_release.py "dist/idrive7_dpf_app@$VERSION.tgz"
           mkdir -p /tmp/dpf-release-test
           tar -xzf "dist/idrive7_dpf_app@$VERSION.tgz" -C /tmp/dpf-release-test
           node tests/background.test.js /tmp/dpf-release-test/package/javascript
           node tests/cluster.test.js /tmp/dpf-release-test/package/javascript
           node tests/cluster-socket.test.js /tmp/dpf-release-test/package/javascript
+          node tests/glow-plugs.test.js /tmp/dpf-release-test/package/javascript
+          node tests/dpf-view.test.js /tmp/dpf-release-test/package/javascript
+          node tests/egr.test.js /tmp/dpf-release-test/package/javascript
+          node tests/cluster-install.test.js /tmp/dpf-release-test/package/javascript
       - name: Attach verified TGZ
         env:
           GH_TOKEN: ${{ github.token }}

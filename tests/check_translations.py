@@ -18,6 +18,12 @@ assert selector['options'] == expected
 subprocess.run(['node', '-e', '''
 const assert = require('assert'), i = require('./i18n');
 assert.equal(i.t('Regeneration running'), 'Regeneration running');
+for (const language of ['it','CN']) {
+    i.setLanguage(language);
+    for (const key of ['Close','Install Cluster Render','Confirm installation','Cancel','Restart required','Installation failed','Service unavailable','Not installed','Check again','Checking availability','Ready','Installing','Check MGU Store']) {
+        assert.notStrictEqual(i.t(key), key);
+    }
+}
 i.setLanguage('CN');
 assert.equal(i.t('Regeneration running'), '正在再生');
 i.setLanguage('it');

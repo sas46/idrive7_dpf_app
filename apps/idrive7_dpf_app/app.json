@@ -1,12 +1,13 @@
 {
   "id": "idrive7_dpf_app",
   "title": "DPF Monitor",
-  "version": "0.1.19",
+  "version": "0.1.20",
   "screens": [
     {
       "name": "MAIN",
       "kind": "canvas",
       "title": "Particulate filter",
+      "showHeaderTitle": false,
       "buttons": [
         [
           "BTN_OVERVIEW",
@@ -193,6 +194,26 @@
       "group": "Experimental",
       "type": "bool",
       "default": false
+    },
+    {
+      "key": "showGlowPlugs",
+      "label": "Show 3D View",
+      "group": "Experimental",
+      "type": "bool",
+      "default": false
+    },
+    {
+      "key": "glowCylinders",
+      "label": "Glow plug layout",
+      "group": "Experimental",
+      "type": "choice",
+      "default": "auto",
+      "options": [
+        ["auto", "Auto"],
+        ["3", "B37 (3)"],
+        ["4", "B47 (4)"],
+        ["6", "B57 (6)"]
+      ]
     },
     {
       "key": "clusterEnabled",

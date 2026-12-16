@@ -89,11 +89,22 @@ const sm = (g, key, v) => (g.smooth === false ? v : smooth(key, v, typeof g.smoo
  */
 const layers = new Map();
 let layerDrop = null;                 // set by the display: tell the renderer a layer is gone
-function layer(key, w, h, draw, textScale) {
+function layer(key, w, h, draw, textScale, transientGroup) {
     key = key + '|' + (textScale || 1) + '|' + getLanguage();
     let L = layers.get(key);
     if (L) { layers.delete(key); layers.set(key, L); return L; }
     L = makeLayer(w, h, draw, textScale || 1);
+    // Large changing rasters only need a short history, not 120 full recordings.
+    if (transientGroup) {
+        L.transientGroup = transientGroup;
+        const recent = Array.from(layers).filter(([,v]) => v.transientGroup === transientGroup);
+        while (recent.length >= 3) {
+            const [k, old] = recent.shift();
+            layers.delete(k);
+            dropLayer(old);
+            if (layerDrop) layerDrop(old.layerId);
+        }
+    }
     layers.set(key, L);
     while (layers.size > 120) {
         const k = layers.keys().next().value, old = layers.get(k);
@@ -767,7 +778,14 @@ function headerCompact(cv, t, x, y, w, h, title, tabs, sel, badges) {
     const badgesW = bws.reduce((a, b) => a + b + bh * 0.4, 0);
     const tsize = 32, titleW = title ? cv.textWidth(title, tsize) : 0;
     const room = w - 20 - (badgesW ? badgesW + 12 : 0);
-    const tw = tabWidths(cv, names, 18, opt, 132, 44, room - 20, 20);
+    let tabSize = 18;
+    let tw = tabWidths(cv, names, tabSize, opt, 132, 44, room - 21, 20);
+    // Keep Settings reachable when translated tabs and status badges share the strip.
+    while (tw.reduce((sum, width) => sum + width, 0) > room - 20 && tabSize > 14) {
+        opt.spacing = 0.6;
+        tabSize--;
+        tw = tabWidths(cv, names, tabSize, opt, 132, 44, room - 21, 12);
+    }
     const tabsW = tw.reduce((a, b) => a + b, 0);
     // the tabs start 20 px in: the name shows only where every tab still fits after it (else the last tab, Settings, drops)
     const showTitle = title && 20 + titleW + 32 + tabsW <= room;
@@ -791,7 +809,7 @@ function headerCompact(cv, t, x, y, w, h, title, tabs, sel, badges) {
             cv.gradientRect(tx, y, bw, h, [[0, withAlpha(S, 0)], [1, withAlpha(S, 0.25)]]);
             cv.fillRect(tx, y + h - 4, bw, 4, S);
         }
-        cv.text(n, tx + bw / 2, y + h / 2 + 6, 18, on ? t.selText || '#ffffff' : t.dim, opt);
+        cv.text(n, tx + bw / 2, y + h / 2 + 6, tabSize, on ? t.selText || '#ffffff' : t.dim, opt);
         if (i < names.length - 1) cv.fillRect(tx + bw, y + h * 0.3, 1, h * 0.4, withAlpha('#ffffff', 0.14));
         tx += bw;
     });
