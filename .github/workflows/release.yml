@@ -32,6 +32,10 @@ jobs:
           python tests/check_translations.py
           node tests/visibility.test.js
           node tests/vehicle-request.test.js
+          node tests/dme.test.js
+          node tests/vanos.test.js
+          node tests/petrol.test.js
+          node tests/petrol-ui.test.js
           python tests/check_release.py "dist/idrive7_dpf_app@$VERSION.tgz"
           mkdir -p /tmp/dpf-release-test
           tar -xzf "dist/idrive7_dpf_app@$VERSION.tgz" -C /tmp/dpf-release-test

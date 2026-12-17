@@ -17,3 +17,17 @@ n.update(2,true,false);assert.equal(n.state,'running');
 n.update(3,true,false);assert.equal(n.cr,null);
 assert.equal(frame('requested',true,false)[(40*80+5)*4+3],220);
 console.log('cluster notifications: OK');
+
+opts.clusterEnabled=true;
+for(const status of ['PASSIVE_CONDITIONS','WARM_UP','PASSIVE_REGEN_CONFIRMED','UNKNOWN']){
+ n.updatePetrol(status);assert.strictEqual(n.cr,null);
+}
+for(const status of ['ACTIVE_REQUESTED','ACTIVE_RUNNING','ACTIVE_COMPLETED','ACTIVE_INTERRUPTED','HIGH_LOAD','FAULT']){
+ n.updatePetrol(status,now);assert.strictEqual(n.cr,null);
+ now+=1100;n.updatePetrol(status,now-1100);assert.strictEqual(n.cr,null);
+ n.updatePetrol(status,now);assert(n.desired.title.startsWith('OPF '));
+ const same=n.cr;now+=1100;n.updatePetrol(status,now);assert.strictEqual(n.cr,same);
+}
+n.updatePetrol('UNKNOWN',now);assert.strictEqual(n.cr,null);
+opts.clusterMode='temporary';now+=7000;n.updatePetrol('FAULT',now);now+=1200;n.updatePetrol('FAULT',now);assert.strictEqual(n.cr,null);
+opts.activeOPF=false;n.updatePetrol('ACTIVE_RUNNING',now);now+=1100;n.updatePetrol('ACTIVE_RUNNING',now);assert.strictEqual(n.cr,null);

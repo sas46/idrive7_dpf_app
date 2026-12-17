@@ -9,7 +9,7 @@ const settings={get:k=>values[k],set(k,v){values[k]=v;listeners.forEach(f=>f(k,v
 class Link {constructor(){instances++;this.stats={sent:0,replies:0,missed:0};this.ready=this.available=true;} async init(){} }
 class Reader {constructor(link){this.link=link;this.pick={};this.raws={};} key(c){return c.did;} static label(c){return String(c.did);} async value(k){calls.push(k);this.link.stats.sent++;if(miss){this.link.stats.missed++;return null;}this.link.stats.replies++;return k==='regenReq'?rawRegen:k==='tDpf'?temperature:1;} }
 class Notifications {update(...a){clusterUpdates.push(a);} test(enabled){clusterTests.push(!!enabled);} close(){} status(){return 'test';}}
-const sandbox={require(n){if(n==='./kit/i18n')return require(path.join(dir,'kit/i18n'));if(n==='./kit/mgu')return {run:x=>impl=x};if(n==='./kit/readonly-diag')return {ReadOnlyDiag:Link};if(n==='./kit/dids')return {DidReader:Reader};if(n==='./regeneration-status')return require(path.join(dir,'regeneration-status'));if(n==='./cluster_notifications')return {Notifications};if(n==='fs')return {readFileSync(){throw Error('empty');},writeFileSync(){}};if(n==='path')return path;if(n==='./kit/gauges')return {isNum:Number.isFinite,fmt:String};return {};},process:{hrtime:()=>[Math.floor(now/1000),now%1000*1e6],on(){}},setTimeout(f,ms){const t={f,ms};queue.push(t);return t;},clearTimeout(t){queue=queue.filter(x=>x!==t);},setInterval(f){ticks.push(f);},console};
+const sandbox={require(n){if(n==='./cluster-install')return {installRow:()=>({})};if(n==='./driving-request')return {createRequest:()=>({})};if(n==='./kit/i18n')return require(path.join(dir,'kit/i18n'));if(n==='./kit/mgu')return {run:x=>impl=x};if(n==='./kit/readonly-diag')return {ReadOnlyDiag:Link};if(n==='./kit/dids')return {DidReader:Reader};if(n==='./engine-profile')return require(path.join(dir,'engine-profile'));if(n==='./regeneration-status')return require(path.join(dir,'regeneration-status'));if(n==='./cluster_notifications')return {Notifications};if(n==='fs')return {readFileSync(){throw Error('empty');},writeFileSync(){}};if(n==='path')return path;if(n==='./kit/gauges')return {isNum:Number.isFinite,fmt:String};return {};},process:{hrtime:()=>[Math.floor(now/1000),now%1000*1e6],on(){}},setTimeout(f,ms){const t={f,ms};queue.push(t);return t;},clearTimeout(t){queue=queue.filter(x=>x!==t);},setInterval(f){ticks.push(f);},console};
 vm.runInNewContext(fs.readFileSync(path.join(dir,'app.js'),'utf8'),sandbox);
 const ctx={settings,log:{info(m){messages.push(m);},warn(){}},spec,dataDir:'/fake',app:{},signals:{watch:async()=>{}}};
 async function next(){const t=queue.shift();assert(t);now+=t.ms;await t.f();return t.ms;}
@@ -30,4 +30,32 @@ assert.equal(decode(3,550),null);
 rawRegen=2;await next();ticks[0]();assert.equal(clusterUpdates.at(-1)[0],2);
 assert(messages.some(m=>m.startsWith('regeneration started')));
 settings.set('backgroundMonitor',false);let n=calls.length;await next();assert.equal(calls.length,n);assert.equal(clusterUpdates.at(-1)[1],false);
-settings.set('backgroundMonitor',true);await next();assert(calls.length>n);miss=true; n=calls.length;await next();assert.equal(calls.length-n,1);assert.equal(queue[0].ms,10000);await next();assert.equal(queue[0].ms,20000);await next();assert.equal(queue[0].ms,60000);miss=false;await next();assert.equal(queue[0].ms,2000);await next();assert.equal(instances,1);console.log('headless autostart, pause/resume, notification freshness and timeout backoff: OK');})().catch(e=>{console.error(e);process.exitCode=1;});
+settings.set('backgroundMonitor',true);await next();assert(calls.length>n);miss=true; n=calls.length;await next();assert.equal(calls.length-n,1);assert.equal(queue[0].ms,10000);await next();assert.equal(queue[0].ms,20000);await next();assert.equal(queue[0].ms,60000);miss=false;await next();assert.equal(queue[0].ms,2000);await next();assert.equal(instances,1);
+let visible=true;
+engine.attach({...ctx,ui:{isVisible:()=>visible,onVisible(){},onClick(){}},hideButton(){},settingsRow(){},onTab(){},loop(){}});
+settings.set('demo','auto');
+await next();
+miss=true;
+for (const wait of [1000,2000,5000,5000]) {
+    await next();
+    assert.equal(queue[0].ms,wait);
+}
+now+=21000;
+ticks[0](); // Auto must not load a DemoDpf during an extended stop.
+assert.equal(clusterUpdates.at(-1)[1],false);
+miss=false;
+await next();
+assert.equal(queue[0].ms,150);
+calls=[];
+await next();
+assert(calls.includes('tDpf') && calls.includes('regenReq'));
+now+=61000;
+miss=true;
+for(let i=0;i<4;i++) await next();
+miss=false;
+calls=[];
+await next();
+assert.deepStrictEqual(calls,['variant','regenReq']);
+await next();
+assert(calls.includes('soot'));
+console.log('headless autostart, pause/resume, notification freshness and timeout backoff: OK');})().catch(e=>{console.error(e);process.exitCode=1;});

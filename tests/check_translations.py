@@ -10,6 +10,14 @@ kit = root / 'dist' / app / 'source/javascript/kit'
 spec = json.loads((kit / 'app-spec.json').read_text(encoding='utf-8'))
 selector = spec['settings'][0]
 assert selector['key'] == 'language' and selector['default'] == 'en'
+template = json.loads((root / 'translations/template.json').read_text(encoding='utf-8'))['strings']
+guide = (root / 'translations/PHRASE_GUIDE.md').read_text(encoding='utf-8')
+assert all(f'| `{key}` |' in guide for key in template)
+for lang in ('it', 'CN'):
+    strings = json.loads((root / f'translations/languages/{lang}.json').read_text(encoding='utf-8'))['strings']
+    missing = [key for key in template if not strings.get(key, '').strip()]
+    assert not missing, (lang, missing)
+print(f'{len(template)} phrases covered in Italian, Simplified Chinese and the phrase guide')
 expected = [['en', 'English']]
 for file in sorted((root / 'translations/languages').glob('*.json')):
     catalog = json.loads(file.read_text(encoding='utf-8'))

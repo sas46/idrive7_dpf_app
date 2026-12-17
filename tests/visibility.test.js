@@ -35,7 +35,7 @@ async function run() {
     fs.writeFileSync(path.join(dataDir,'settings.json'),JSON.stringify({showGlowPlugs:false}));
     const hu = headUnit(stage,opts), d = hu.display, ui = hu.ui;
     const field = hu.settings.item('showGlowPlugs');
-    assert(field.default && !field.group && hu.settings.get(field.key));
+    assert(field.default && field.group==='Various settings' && hu.settings.get(field.key));
     const canvas = hu.ctx.canvas;
     hu.ctx.canvas = (...args) => { canvases++; return canvas(...args); };
     hu.start();
@@ -80,6 +80,11 @@ async function run() {
     assert(!d._tabList().tabs.includes('3D VIEW'));
     d._openTab(1); // Live Data, with 3D VIEW disabled
     await delay(320); only(null);
+    for (const index of [1,2,0]) {
+        await d.pageTargets.find(t=>t.key==='live-'+index).run();
+        await delay(120);
+        only(null);
+    }
     hu.settings.set(field.key,true);
     await d.onTab(1);
     await delay(150); only('drawEgr');

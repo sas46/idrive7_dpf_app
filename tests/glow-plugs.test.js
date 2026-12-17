@@ -6,7 +6,7 @@ const dir = path.resolve(process.argv[2]);
 const { DidReader } = require(path.join(dir, 'kit/dids'));
 const { monitor, demoSample } = require(path.join(dir, 'glow-data'));
 
-for (const layout of ['B37','B47','B57']) {
+for (const layout of ['3','4','6']) {
     const off = demoSample(layout,9,0), full = demoSample(layout,0,100);
     assert.strictEqual(off.power,0);
     assert.strictEqual(full.power,95*full.count);

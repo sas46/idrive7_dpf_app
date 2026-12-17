@@ -38,6 +38,11 @@ async function check() {
     assert.strictEqual(data.bypass,100);
     assert.strictEqual(Math.round(data.coolant),88);
     assert.strictEqual(Math.round(data.outlet),250);
+    replies['484D'] = [0x2F,0x8B];
+    const warm = await get(()=>true);
+    assert.equal(warm.raw['484D'],'62 48 4D 2F 8B');
+    assert.equal(Math.round(warm.outlet),145);
+    assert.equal(Math.round(warm.coolant),88);
     delete replies['484D'];
     replies['5042']=[255,255];
     const missing = await get(()=>true);

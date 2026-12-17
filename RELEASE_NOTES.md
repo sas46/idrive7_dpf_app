@@ -1,12 +1,10 @@
-# DPF Monitor v0.2.0
+# DPF Monitor v0.2.1 — Diesel Live Data and petrol preview
 
-- Added an experimental driving regeneration request. Enable it under **Settings → Experimental → Enable regeneration page**. It is off by default.
-- Added two-step confirmation, a **REGEN LOCKED** warning and a ten-minute cooldown. A locked DDE or an unknown lock status prevents sending.
-- Added blue **Too cold** indicators for coolant and exhaust temperatures.
-- Improved regeneration detection with DIDs 467E and 5372 alongside 44BB.
-- Added an ID8 wide layout and listed the same package for ID7 and ID8 in MGU Store.
-- Updated the background monitoring explanation, glow plug colors, Italian and Simplified Chinese translations, and Store description.
+- Added an OPF temperature gauge and a summary of distance, fuel used and average regeneration interval. Unavailable readings show as `--`.
+- Added DPF, EGR and Glow plugs groups to diesel Live Data. Each group keeps the four charts and five-minute trends.
+- Improved recovery after diagnostic timeouts. Once a vehicle responds, Auto keeps live mode during signal loss.
+- Reduced rendering work on inactive screens and limited extra EGR and glow plug polling to the selected view.
+- Added a read-only petrol preview with OPF, Ignition and VANOS views, grouped Live Data and support for selected DME variants.
+- Reorganized Settings, updated Italian and Simplified Chinese and moved the phrase guide to a separate file.
 
-**Vehicle testing** — The new request and ID8 compatibility have only been tested in simulation. On a vehicle, confirming the request writes the DDE fuel counter since the last regeneration (QFL) to 200 L. The DDE decides whether and when to start a driving cycle. Stationary regeneration is not supported. Incorrect use may damage the DPF or engine.
-
-Thanks to Giuseppe Salatino for the ID8 work and Hubert Rybak for documenting the request method.
+**Testing** — The new features were tested with simulated responses. Vehicle validation is pending, including Start/Stop recovery and iDrive 8 compatibility. Unsupported petrol readings appear as `--`. The experimental driving regeneration request is diesel-only.
