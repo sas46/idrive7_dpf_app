@@ -1,10 +1,17 @@
-# DPF Monitor v0.2.1 — Diesel Live Data and petrol preview
+# DPF/OPF Monitor v0.2.2
 
-- Added an OPF temperature gauge and a summary of distance, fuel used and average regeneration interval. Unavailable readings show as `--`.
-- Added DPF, EGR and Glow plugs groups to diesel Live Data. Each group keeps the four charts and five-minute trends.
-- Improved recovery after diagnostic timeouts. Once a vehicle responds, Auto keeps live mode during signal loss.
-- Reduced rendering work on inactive screens and limited extra EGR and glow plug polling to the selected view.
-- Added a read-only petrol preview with OPF, Ignition and VANOS views, grouped Live Data and support for selected DME variants.
-- Reorganized Settings, updated Italian and Simplified Chinese and moved the phrase guide to a separate file.
+DPF Monitor is now **DPF/OPF Monitor**. The new icon shows both filters. The package ID is unchanged, so existing installations can update in place.
 
-**Testing** — The new features were tested with simulated responses. Vehicle validation is pending, including Start/Stop recovery and iDrive 8 compatibility. Unsupported petrol readings appear as `--`. The experimental driving regeneration request is diesel-only.
+### What's new
+
+- **Raw Live Data** — Use the top-left button to cycle through DPF, EGR and Glow plugs on diesel, or OPF, Combustion, VANOS, Air / Turbo and Ignition on petrol.
+- **EGR** — The coolant reading now shows engine coolant from CDS. The separate EGR cooler signal (49A3) returned implausible values on a cold engine. It is now requested and displayed as raw bytes only in the EGR diagnostic table.
+- **Glow plugs** — The cylinder head stays visible during temporary signal loss. Missing readings appear as dashes.
+- **Ignition and VANOS** — Reduced animation memory use and frame rate. The app releases cached graphics when you leave the view.
+- **Languages and documentation** — Updated Italian and Simplified Chinese translations. The README now includes animated previews of OPF Overview, Ignition and VANOS.
+
+### Compatibility
+
+Tested in the emulator. On-vehicle validation of these changes is pending, including stability on MGU hardware. The author has no access to an iDrive 8 vehicle for testing.
+
+Petrol monitoring is read-only and depends on the DME variant. The experimental diesel feature requests regeneration while driving. The DDE decides when the cycle starts. Stationary regeneration is unavailable.

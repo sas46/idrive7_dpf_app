@@ -28,6 +28,10 @@ const assert = require('assert'), i = require('./i18n');
 assert.equal(i.t('Regeneration running'), 'Regeneration running');
 for (const language of ['it','CN']) {
     i.setLanguage(language);
+    const path = require('path'), base = path.resolve('../../../../../translations');
+    const template = require(path.join(base,'template.json')).strings;
+    const catalog = require(path.join(base,'languages',language+'.json')).strings;
+    for (const key of Object.keys(template)) assert.strictEqual(i.t(key),catalog[key],language+' '+key);
     for (const key of ['Close','Install Cluster Render','Confirm installation','Cancel','Restart required','Installation failed','Service unavailable','Not installed','Check again','Checking availability','Ready','Installing','Check MGU Store']) {
         assert.notStrictEqual(i.t(key), key);
     }

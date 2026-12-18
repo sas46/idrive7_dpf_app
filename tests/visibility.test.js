@@ -85,6 +85,11 @@ async function run() {
         await delay(120);
         only(null);
     }
+    hu.settings.set('raw',true);
+    await d.onTab(1);
+    for(let i=0;i<3;i++)await d.pageTargets.find(t=>t.key==='raw-next').run();
+    only(null);
+    hu.settings.set('raw',false);
     hu.settings.set(field.key,true);
     await d.onTab(1);
     await delay(150); only('drawEgr');

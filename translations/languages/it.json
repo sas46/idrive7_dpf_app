@@ -40,7 +40,7 @@
     "Connecting...": "Connessione...",
     "Current conditions / reference requirements": "Condizioni attuali / valori di riferimento",
     "DEMO": "DEMO",
-    "DPF Monitor": "DPF Monitor",
+    "DPF/OPF Monitor": "DPF/OPF Monitor",
     "Demo data": "Dati demo",
     "Demo: nothing is saved": "Demo: i dati non vengono salvati",
     "Diagnostic link down": "Diagnostica scollegata",
@@ -200,7 +200,7 @@
     "Reference": "Riferimento",
     "Writes the DDE fuel counter (QFL) to 200 L.": "Imposta a 200 L il contatore carburante DDE (QFL).",
     "Keep this on to track regenerations while using other apps.": "Lascia attiva questa opzione per seguire le rigenerazioni mentre usi altre app.",
-    "If you turn it off, monitoring and KOMBI alerts pause when you leave DPF Monitor.": "Se la disattivi, quando esci da DPF Monitor si interrompono il monitoraggio e gli avvisi KOMBI.",
+    "If you turn it off, monitoring and KOMBI alerts pause when you leave DPF/OPF Monitor.": "Se la disattivi, quando esci da DPF/OPF Monitor si interrompono il monitoraggio e gli avvisi KOMBI.",
     "Regeneration history may be incomplete.": "La cronologia delle rigenerazioni potrebbe essere incompleta.",
     "Various settings": "Impostazioni varie",
     "Units": "Unità di misura",
@@ -330,6 +330,10 @@
     "(learned)": "(appreso)",
     "For": "Da",
     "(set)": "(impostato)",
-    "(typical)": "(tipico)"
+    "(typical)": "(tipico)",
+    "Unverified EGR coolant signal": "Segnale refrigerante EGR non verificato",
+    "no reply": "Nessuna risposta",
+    "reply too short": "Risposta troppo breve",
+    "out of range": "Fuori intervallo"
   }
 }

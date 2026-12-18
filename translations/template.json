@@ -40,7 +40,7 @@
     "Connecting...": "",
     "Current conditions / reference requirements": "",
     "DEMO": "",
-    "DPF Monitor": "",
+    "DPF/OPF Monitor": "",
     "Demo data": "",
     "Demo: nothing is saved": "",
     "Diagnostic link down": "",
@@ -200,7 +200,7 @@
     "Reference": "",
     "Writes the DDE fuel counter (QFL) to 200 L.": "",
     "Keep this on to track regenerations while using other apps.": "",
-    "If you turn it off, monitoring and KOMBI alerts pause when you leave DPF Monitor.": "",
+    "If you turn it off, monitoring and KOMBI alerts pause when you leave DPF/OPF Monitor.": "",
     "Regeneration history may be incomplete.": "",
     "Various settings": "",
     "Units": "",
@@ -330,6 +330,10 @@
     "(learned)": "",
     "For": "",
     "(set)": "",
-    "(typical)": ""
+    "(typical)": "",
+    "Unverified EGR coolant signal": "",
+    "no reply": "",
+    "reply too short": "",
+    "out of range": ""
   }
 }

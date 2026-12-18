@@ -1,29 +1,22 @@
-# DPF Monitor for BMW iDrive 7 and 8
+# DPF/OPF Monitor for BMW iDrive 7 and 8
 
-![DPF Monitor](apps/idrive7_dpf_app/icon.png)
+![DPF/OPF Monitor](apps/idrive7_dpf_app/icon.png)
 
-DPF Monitor displays diesel particulate filter data and previews petrol OPF monitoring on BMW MGU. Monitoring was developed on a BMW X5 G05 25d with iDrive 7. The experimental driving regeneration request has only been tested with simulated responses.
+Track soot, exhaust temperatures, differential pressure and regeneration on your BMW’s central display. **DPF/OPF Monitor** supports diesel particulate filters (DPF) and offers a read-only preview for petrol particulate filters (OPF) on selected BMW engine controllers.
+
+- **Live monitoring** combines five-minute graphs, grouped diagnostic replies, regeneration history, background tracking and optional [KOMBI notifications](https://github.com/robertnisipeanu/idrive-apps/tree/main/native/cluster-render).
+- **Realistic 3D cutaways** modeled after original BMW components show the filter cores, glow plugs, EGR cooler, ignition and Double VANOS in motion. Demo mode lets you explore them without a vehicle.
+- **Forced regeneration request (diesel only)** is an experimental, opt-in feature. After two confirmations, the app requests a driving regeneration. The DDE decides when conditions allow it. Stationary regeneration is unavailable. [Read the warning before use](#experimental-driving-regeneration-request).
+
+Monitoring was developed on a BMW X5 G05 25d with iDrive 7. The regeneration request has only been tested with simulated responses.
 
 **Compatibility** — Thanks to [Giuseppe Salatino's ID8 work](https://github.com/giuseppesalatino-boop/mgu-apps-id8), the same package is expected to work on ID7 and ID8. I have no access to an ID8 vehicle to test compatibility. The wide layout was checked in the emulator. Store installation and operation on ID8 hardware remain unverified.
 
-## Features
-
-- Overview with soot load and regeneration status.
-- Diesel Live Data with DPF, EGR and Glow plugs groups, five-minute trends and optional raw replies.
-- Read-only petrol preview with OPF, Ignition and VANOS views.
-- Regeneration history and demo mode.
-- Automatically starts with MGU in background (can be disabled in settings).
-- Optional KOMBI notifications via [Cluster Render](https://github.com/robertnisipeanu/idrive-apps/tree/main/native/cluster-render).
-- GPU rendering through the iDrive 7 Kit.
-- Optional experimental Regeneration page, disabled by default. See the diagnostic write warning below.
-
-Choose **Settings → Units → Distance unit** just above **Temperature unit**. Kilometres are the default. Switching to miles also converts past intervals and the estimated distance to the next regeneration.
-
 ## Screenshots
 
-### Overview during regeneration
+### Diesel · DPF, glow plugs and EGR
 
-![DPF Monitor showing a regeneration](screenshots/overview.gif)
+![DPF/OPF Monitor showing a regeneration](screenshots/overview.gif)
 
 ![Four glow plugs heating to red and cooling down](screenshots/glow-plugs.gif)
 
@@ -31,13 +24,15 @@ Choose **Settings → Units → Distance unit** just above **Temperature unit**.
 
 ### Petrol preview (simulated)
 
-![OPF overview](screenshots/opf.png)
+![OPF Overview during a simulated active regeneration](screenshots/opf.gif)
 
-![Ignition](screenshots/ignition.png)
+![3D VIEW showing ignition and combustion](screenshots/ignition.gif)
+
+![3D VIEW showing Double VANOS and gas flow](screenshots/vanos.gif)
 
 ### Live Data
 
-On diesel, choose **DPF**, **EGR** or **Glow plugs** above the readings. Disable **Live data: show raw replies** to see the charts. EGR shows exhaust gas temperature after the high-pressure cooler (484D) separately from coolant temperature after the cooler (49A3). After the first vehicle reading, Auto stays in live mode during signal loss.
+On diesel, choose **DPF**, **EGR** or **Glow plugs** above the readings. Disable **Live data: show raw replies** to see the charts. In raw mode, press the group button at the top left to cycle through the tables. EGR shows exhaust gas temperature after the high-pressure cooler (484D) and **engine coolant** from CDS. The separate EGR coolant signal (49A3) produced implausible readings on a cold engine. Only the raw table requests it and shows the bytes without a temperature. After the first vehicle reading, Auto stays in live mode during signal loss.
 
 ![Live Data](screenshots/live_data.png)
 
@@ -55,7 +50,7 @@ Open **Settings → Various settings → Engine profile → Petrol**. Choose **I
 
 Choose **Demo data → Always** for simulated OPF readings. Return to **Never** for vehicle readings. On petrol, Auto never substitutes demo values. The PC emulator adds separate diesel and petrol controls. The number of exhaust filters is independent of the number of cylinder banks.
 
-In Live Data, press the group heading above the right column to cycle through OPF, Combustion, VANOS, Air / Turbo and Ignition. The cylinder table appears only with per-cylinder data. **Various settings → Live data: show raw replies** displays the latest OBD and UDS responses.
+In Live Data, press the group heading above the right column to cycle through OPF, Combustion, VANOS, Air / Turbo and Ignition. The cylinder table appears only with per-cylinder data. **Various settings → Live data: show raw replies** displays the latest OBD and UDS responses. Press the top-left group button to switch tables.
 
 **Live petrol diagnostics** use F150 to select a read-only OPF and VANOS map on supported DMEs. Confirm two physical filters before enabling **Two OPFs installed (DME8FF_R)**. The engine layout alone does not determine the exhaust layout. E854 can report active or passive regeneration on supported variants. No inferred percentage, service regeneration, completion or overlap. Unsupported readings stay unavailable. Tested with simulated replies only. [Diagnostic coverage and evidence](PETROL_DME_MAPPING.md).
 
@@ -70,7 +65,9 @@ In Live Data, press the group heading above the right column to cycle through OP
 
 **3D VIEW** is enabled by default. Toggle it under **Settings / Various settings / Show 3D VIEW**. The cylinder layout remains in **Settings / Various settings**. Select DPF, Glow plugs or EGR using the buttons on the left. The DPF cutaway combines soot load and heat. **Glow plug layout** offers Auto, B37 (3), B47 (4) and B57 (6). A layout does not guarantee individual cylinder readings.
 
-The EGR view uses pre-DPF temperature as a hot-side reference. On recognized D83BX7C0 variants it reads valve and bypass positions, outlet temperature and coolant temperature. Other variants may show partial data or dashes. The 100 °C cooling approximation applies only to simulation. Vehicle readings are never filled with simulated temperatures.
+The EGR view uses pre-DPF temperature as a hot-side reference. On recognized D83BX7C0 variants it reads valve and bypass positions, and outlet gas temperature. Other variants may show partial data or dashes. The 100 °C cooling approximation applies only to simulation. Vehicle readings are never filled with simulated temperatures.
+
+Choose **Settings → Units** to switch between kilometres and miles or Celsius and Fahrenheit.
 
 ## Installation
 

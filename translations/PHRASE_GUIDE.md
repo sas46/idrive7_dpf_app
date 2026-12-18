@@ -30,7 +30,7 @@ Keep the English key exactly as written, including spaces and punctuation. Some 
 | `Connecting...` | Shared label or kit vocabulary; no dedicated menu item |
 | `Current conditions / reference requirements` | Regeneration |
 | `DEMO` | Overview → filter illustration |
-| `DPF Monitor` | Shared label or kit vocabulary; no dedicated menu item |
+| `DPF/OPF Monitor` | Shared label or kit vocabulary; no dedicated menu item |
 | `DRIVE` | Shared label or kit vocabulary; no dedicated menu item |
 | `Demo data` | Settings → Demo data |
 | `Demo: nothing is saved` | History |
@@ -240,7 +240,7 @@ Keep the English key exactly as written, including spaces and punctuation. Some 
 | `Reference` | Regeneration |
 | `Writes the DDE fuel counter (QFL) to 200 L.` | Regeneration / confirmation |
 | `Keep this on to track regenerations while using other apps.` | Settings / Background monitoring |
-| `If you turn it off, monitoring and KOMBI alerts pause when you leave DPF Monitor.` | Settings / Background monitoring |
+| `If you turn it off, monitoring and KOMBI alerts pause when you leave DPF/OPF Monitor.` | Settings / Background monitoring |
 | `Regeneration history may be incomplete.` | Settings / Background monitoring |
 | `Various settings` | Settings |
 | `Units` | Settings |
@@ -371,3 +371,7 @@ Keep the English key exactly as written, including spaces and punctuation. Some 
 | `For` | Diesel → Overview → Regeneration |
 | `(set)` | Diesel → Overview → Regeneration |
 | `(typical)` | Diesel → Overview → Regeneration |
+| `Unverified EGR coolant signal` | Diesel → Live Data → Raw replies → EGR (49A3) |
+| `no reply` | Live Data → Raw replies |
+| `reply too short` | Live Data → Raw replies |
+| `out of range` | Live Data → Raw replies |

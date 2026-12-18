@@ -1,7 +1,7 @@
 {
   "id": "idrive7_dpf_app",
-  "title": "DPF Monitor",
-  "version": "0.2.1",
+  "title": "DPF/OPF Monitor",
+  "version": "0.2.2",
   "screens": [
     {
       "name": "MAIN",
@@ -50,7 +50,7 @@
       "group": "Background monitoring",
       "groupHelp": [
         "Keep this on to track regenerations while using other apps.",
-        "If you turn it off, monitoring and KOMBI alerts pause when you leave DPF Monitor.",
+        "If you turn it off, monitoring and KOMBI alerts pause when you leave DPF/OPF Monitor.",
         "Regeneration history may be incomplete."
       ]
     },
@@ -723,11 +723,11 @@
   },
   "texts": {
     "it": {
-      "title": "DPF Monitor",
+      "title": "DPF/OPF Monitor",
       "description": "Fuliggine, ceneri, pressione e temperature DPF, dati live, cronologia, monitoraggio in background, avvisi KOMBI, viste 3D di DPF, candelette ed EGR, demo e richiesta sperimentale di rigenerazione in marcia. Anteprima benzina in sola lettura con OPF, accensione e VANOS. ID8 non testato."
     },
     "zh-CN": {
-      "title": "DPF Monitor",
+      "title": "DPF/OPF Monitor",
       "description": "DPF 烟炱、灰分、压力及温度，实时数据、历史记录、后台监测、KOMBI 通知、DPF、预热塞和 EGR 三维视图、演示和实验性行驶再生请求。汽油车只读预览包含 OPF、点火和 VANOS。ID8 尚未测试。"
     }
   }

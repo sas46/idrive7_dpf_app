@@ -19,6 +19,10 @@ with tarfile.open(p, 'r:gz') as t:
     for hmi in pkg['mguHmi']:
         assert f'package/rhmiData/uiDescriptions/{hmi}/application.xml' in names
     listing = json.loads(Path('mgu-store.json').read_text(encoding='utf-8'))['apps'][pkg['name']]
+    spec = json.loads(Path('apps', pkg['name'], 'app.json').read_text(encoding='utf-8'))
+    assert listing['title'] == spec['title']
+    icon = Path('apps', pkg['name'], 'icon.png').read_bytes()
+    assert t.extractfile(f"package/rhmiData/variantGroups/Common/images/{pkg['name']}_icon.png").read() == icon
     assert listing['description'] == pkg['description']
     atlas = json.load(t.extractfile('package/javascript/kit/fonts/cjk.json'))['sizes'][0]['glyphs']
     cn = json.loads(Path('translations/languages/CN.json').read_text(encoding='utf-8'))

@@ -1,6 +1,6 @@
 'use strict';
 /**
- * Particulate filter - the DPF Monitor (apps/dpf) in the look of BMW's own iDrive 7 screens.
+ * Particulate filter - the DPF/OPF Monitor (apps/dpf) in the look of BMW's own iDrive 7 screens.
  *
  * The HMI draws the title and the button bar itself (setting "Screen layout" = iDrive, optional);
  * the app draws only the page between them, in BMW's style: black, thin lines, light type, the
@@ -91,11 +91,12 @@ mgu.run({
         const flags = {};
         let override = {}, requesting = false;
         const egr = require('./egr');
-        let egrOpen = false, egrSample = null, readEgr;
+        let rawEgr=false, egrOpen = false, egrSample = null, readEgr;
         let previewEgr = {valve:65, bypass:0, inlet:null}, previewGlow = null;
         function setEgrOpen(open) {
             if (open !== egrOpen) egrSample = null;
             egrOpen = open;
+            if(!open)rawEgr=false;
         }
         let glowOpen = false, glowSample = null, readGlow = null, glowStart = 0;
         function setGlowOpen(open) {
@@ -208,7 +209,7 @@ mgu.run({
                             !requesting && link.stats.missed === misses;
                         if (egrActive()) {
                             if (!readEgr) readEgr = egr.monitor(rd, mono);
-                            const sample = await readEgr(egrActive);
+                            const sample = await readEgr(egrActive,rawEgr);
                             egrSample = egrActive() && sample ? {sample,time:mono()} : null;
                         }
                         const layout = settings.get('glowCylinders');
@@ -419,6 +420,7 @@ mgu.run({
         });
         settings.onChange(k=>{
             if(!['engineProfile','demo','sparkLayout'].includes(k))return;
+            if(k==='engineProfile'){readGlow=readEgr=glowSample=egrSample=null;}
             session++;petrolReader=null;liveTraces.clear();liveGroup=0;
             if(petrolUI)petrolUI.reset();
             regen=null;demo=null;demoVals=null;trace.length=0;
@@ -514,14 +516,17 @@ mgu.run({
             const layout = settings.get('glowCylinders');
             const fresh = glowSample && glowSample.layout === layout && link.available &&
                 mono() - glowSample.time < Math.max(6000, settings.get('rate') * 2000);
-            return d.demo ? require('./glow-data').demoSample(layout, (mono() - glowStart) / 1000, previewGlow)
-                : fresh ? glowSample.sample : null;
+            const glow = require('./glow-data');
+            if (d.demo) return glow.demoSample(layout, (mono()-glowStart)/1000, previewGlow);
+            if (fresh && glowSample.sample && glowSample.sample.count) return glowSample.sample;
+            const count = readGlow ? readGlow.layout(layout) : glow.cylinders(layout);
+            return count ? {count, temperatures:Array(count).fill(null)} : null;
         }
         function egrValues(d) {
             const fresh = egrSample && link.available && mono()-egrSample.time < Math.max(6000,settings.get('rate')*2000);
             const sample = fresh ? egrSample.sample : {};
             return d.demo ? egr.simulate(d,previewEgr) : {
-                ...sample, hot:link.available && !fail.tDpf ? d.tDpf : null, coolant:sample.coolant
+                ...sample, hot:link.available && !fail.tDpf ? d.tDpf : null, coolant:d.coolant
             };
         }
 
@@ -550,13 +555,9 @@ mgu.run({
                 chart('EGR valve',v.valve,'%',1);
                 chart('Bypass',v.bypass,'%',1);
                 chart('After EGR cooler',v.outlet,'C',1);
-                chart('Coolant',v.coolant,'C',1);
+                chart('Engine coolant',v.coolant,'C',1);
                 rows.push(['Before DPF',num(T(v.hot),1,tU())]);
-                if (!d.demo) {
-                    for (const did of ['484D','49A3']) {
-                        rows.push(['DID '+did,v.raw && v.raw[did] || '--']);
-                    }
-                }
+
             } else {
                 const v = glowValues(d) || {};
                 const plugs = v.temperatures || [];
@@ -573,7 +574,7 @@ mgu.run({
             return {items,rows};
         }
         function drawLive(cv, P, d, redraw) {
-            if (settings.get('raw')) return drawRaw(cv, P, d);
+            if (settings.get('raw')) return drawRaw(cv, P, d, redraw);
             const extra = cv.w-W, pad = Math.round(extra*.65);
             const data = liveGroup ? auxiliaryData(d) : null;
             const items = data ? data.items : [
@@ -615,13 +616,47 @@ mgu.run({
         }
 
         /** Live data with "show raw replies": every identifier, its reply bytes and the value. */
-        function drawRaw(cv, P, d) {
-            cv.text('Engine unit 0x' + Number(cfg.ecu).toString(16).toUpperCase() + '  -  UDS 22', 56, 72, 22, P.dim);
+        function drawRaw(cv, P, d, redraw) {
+            const labels=['DPF','EGR','Glow plugs'];
+            cv.roundRect(40,8,270,50,5,P.deep);
+            cv.text(translate(labels[liveGroup])+'  >',175,41,23,P.text,{align:'center'});
+            if(cv.own)cv.target(40,8,270,50,()=>{
+                liveGroup=(liveGroup+1)%labels.length;
+                return redraw();
+            },'raw-next');
+            cv.text(translate('Engine unit 0x') + Number(cfg.ecu).toString(16).toUpperCase() + '  -  UDS 22', 330, 41, 20, P.dim);
             const s = link.stats;
-            cv.text((link.ready ? link.available ? 'Link up' : 'Link down' : link.error || 'Connecting') + '   Requests ' + s.sent + '   Replies ' + s.replies + '   No answer ' + s.missed,
-                cv.w-56, 72, 20, P.dim, { align: 'right' });
+            cv.text(d.demo ? 'DEMO' : (link.ready ? link.available ? 'Link up' : 'Link down' : link.error || 'Connecting') + '   Requests ' + s.sent + '   Replies ' + s.replies + '   No answer ' + s.missed,
+                cv.w-56, 41, 18, P.dim, { align: 'right' });
+            if(liveGroup){
+                const glow=require('./glow-data');
+                const v=liveGroup===1?egrValues(d):glowValues(d)||{};
+                const rows=liveGroup===1?[
+                    ['EGR valve','valve','%'],['Bypass','bypass','%'],['After EGR cooler','outlet','°C'],
+                    ['EGR / 49A3 *','coolant','°C'],['Before DPF','tDpf','°C'],['Engine coolant','cds','°C']
+                ]:[
+                    ['Cylinders','count',''],['DDE state','state',''],['Measured power','power','W'],
+                    ['Power draw','draw','W'],['Target temperature','target','°C'],['Shared temperature','shared','°C']
+                ];
+                if(liveGroup===2)for(let i=0;i<v.count;i++)rows.push([translate('Cylinder')+' '+(i+1),'plug'+i,'°C']);
+                rows.forEach(([label,k,unit],i)=>{
+                    const c=k==='tDpf'?cfg.tDpf[0]:(liveGroup===1?egr:glow).signals[k];
+                    const r=c&&rd.raws[rd.key(c)],y=82+i*33;
+                    const cds=k==='cds', suspect=k==='coolant';
+                    let val=cds?d.coolant:k==='tDpf'?v.hot:k.startsWith('plug')?v.temperatures[Number(k.slice(4))]:v[k];
+                    if(suspect)val=null;
+                    const bytes=d.demo?'DEMO':cds?'temperatureEngineDrive':r?r.bytes||r.why:'--';
+                    cv.text(label,56,y+20,19,P.text2);
+                    cv.text(cds?'CDS':c.did,560,y+20,19,P.dim);
+                    cv.text(bytes,660,y+20,18,P.dim);
+                    cv.text(num(val,unit?1:0,unit),cv.w-56,y+20,19,P.text,{align:'right'});
+                    cv.fillRect(40,y+27,cv.w-80,1,P.line);
+                });
+                if(liveGroup===1)cv.text('* '+translate('Unverified EGR coolant signal'),56,335,19,P.warn);
+                return;
+            }
             ALL.forEach((k, i) => {
-                const c = (cfg[k] || [])[rd.pick[k] || 0], r = c && rd.raws[rd.key(c)], y = 80 + i * 25;
+                const c = (cfg[k] || [])[rd.pick[k] || 0], r = c && rd.raws[rd.key(c)], y = 74 + i * 25;
                 const isDistance = UNITS[k] === 'km';
                 const v = isDistance ? distance(d[k]) : d[k];
                 const unit = isDistance ? distanceUnit() : UNITS[k];
@@ -809,6 +844,7 @@ mgu.run({
             ui.isVisible('MAIN') && !ui.isVisible('SETTINGS') && (!ui.hasFocus || ui.hasFocus('MAIN')));
         let animatedFlow = false;
         function suspendModels() {
+            if(petrolUI)petrolUI.suspend();
             animatedFlow = false;
             petrolPageVisible=false;
             setEgrOpen(false);
@@ -830,15 +866,16 @@ mgu.run({
             const page = tabs.indexOf(currentPage);
             const threeD = currentPage === '3D VIEW';
             if(petrol()){
-                suspendModels();
+                setGlowOpen(false); setEgrOpen(false);
                 petrolPageVisible=true;
                 animatedFlow=petrolView().draw(cv,P,currentPage,render,T,tU,distance,distanceUnit);
                 if(cv.chrome)G.frame(cv,P,tabs,page,[d.demo&&{text:'DEMO'}]);
                 else if(d.demo)ID7.pill(cv,P,width-40,9,'DEMO');
                 return ui.image('MAIN_GFX',cv);
             }
-            const liveTab = currentPage === 'Live data' && !settings.get('raw');
+            const liveTab = currentPage === 'Live data';
             setEgrOpen(threeD && model === 'EGR' || liveTab && liveGroup === 1);
+            rawEgr=liveTab && liveGroup===1 && settings.get('raw');
             setGlowOpen(threeD && model === 'Glow plugs' || liveTab && liveGroup === 2);
             if (threeD) {
                 resetForce();
@@ -920,7 +957,7 @@ mgu.run({
         });
         function frameDelay() {
             if (!pageVisible()) return 500;
-            if (animatedFlow) return 50;
+            if (animatedFlow) return petrol() ? 80 : 50;
             if (currentPage === 'Live data' || currentPage === 'History') return 500;
             if (currentPage === 'Overview' && running()) return 50;
             if (ctx.dpfPreview || (glowOpen && snap.demo)) return 100;

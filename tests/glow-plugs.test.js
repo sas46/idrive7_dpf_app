@@ -54,6 +54,8 @@ async function check(count) {
     assert.strictEqual(calls[calls.length - 1], 0x56E3 + count);
     raw[0x56E4] = 65535;
     assert.strictEqual((await sample('auto', () => true)).temperatures[0], null);
+    assert.strictEqual(sample.layout('auto'),count);
+    assert.strictEqual(sample.layout('6'),6);
     const before = calls.length;
     await sample('auto', () => false);
     assert.strictEqual(calls.length, before);

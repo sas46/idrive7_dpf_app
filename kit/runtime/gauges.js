@@ -113,6 +113,14 @@ function layer(key, w, h, draw, textScale, transientGroup) {
     }
     return L;
 }
+function releaseLayers(prefix) {
+    for (const [k,L] of layers) {
+        if (!k.startsWith(prefix)) continue;
+        layers.delete(k);
+        dropLayer(L);
+        if (layerDrop) layerDrop(L.layerId);
+    }
+}
 function onLayerDrop(fn) { layerDrop = fn; }
 
 /** Colour of value v: the zone it falls in, else `base` (default accent). */
@@ -884,7 +892,7 @@ function stripes(cv, t, x, y, w) {
 }
 
 module.exports = {
-    BAR_H, TOP, BOTTOM, pageBottom, MARGIN, toMargin, frame, header, layer, onLayerDrop, panel, segBar, radial, needle, ring, bar, stat, readout,
+    BAR_H, TOP, BOTTOM, pageBottom, MARGIN, toMargin, frame, header, layer, releaseLayers, onLayerDrop, panel, segBar, radial, needle, ring, bar, stat, readout,
     shiftLights, gear, chart, table, pill, tyres, gmeter, menuBar, stripes, button, onConfirm, smooth, hold, niceStep,
     fmt, isNum, clamp, mix, zoneColor, withAlpha, ramp,
 };

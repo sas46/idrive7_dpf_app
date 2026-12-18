@@ -33,7 +33,7 @@
     "Command": "命令",
     "Connecting": "正在连接",
     "Current conditions / reference requirements": "当前条件／参考要求",
-    "DPF Monitor": "颗粒捕集器监测",
+    "DPF/OPF Monitor": "DPF/OPF Monitor",
     "DRIVE": "行程",
     "EDRIVE": "电驱",
     "Enable cluster notifications (requires Cluster Render)": "启用仪表通知（需要 Cluster Render）",
@@ -186,7 +186,7 @@
     "Lock status": "锁定状态",
     "Writes the DDE fuel counter (QFL) to 200 L.": "将 DDE 燃油计数器 (QFL) 设为 200 L。",
     "Keep this on to track regenerations while using other apps.": "开启后，使用其他应用时仍可监测再生。",
-    "If you turn it off, monitoring and KOMBI alerts pause when you leave DPF Monitor.": "关闭后，离开 DPF Monitor 时将暂停监测和 KOMBI 通知。",
+    "If you turn it off, monitoring and KOMBI alerts pause when you leave DPF/OPF Monitor.": "关闭后，离开 DPF/OPF Monitor 时将暂停监测和 KOMBI 通知。",
     "Regeneration history may be incomplete.": "再生记录可能不完整。",
     "Background monitoring": "后台监测",
     "Various settings": "其他设置",
@@ -365,6 +365,10 @@
     "(learned)": "（自动学习）",
     "For": "持续",
     "(set)": "（已设置）",
-    "(typical)": "（参考值）"
+    "(typical)": "（参考值）",
+    "Unverified EGR coolant signal": "未验证的 EGR 冷却液信号",
+    "no reply": "无响应",
+    "reply too short": "响应过短",
+    "out of range": "超出范围"
   }
 }
