@@ -509,23 +509,32 @@ class Widget {
      * (only while one is showing). The images are pushed as they finish; a slow push skips frames.
      */
     loop(fps, draw) {
-        let frames = 0;
+        let frames = 0, timer = null, drawing = false;
+        const wake = () => {
+            if(timer!==null)clearTimeout(timer);
+            timer=null;
+            if(!drawing && this.active())timer=setTimeout(tick,0);
+        };
         const tick = async () => {
-            // every placed widget, shown or not: a visibility event the app missed must not leave one blank
-            const list = this.instances();
+            timer=null;
+            drawing=true;
+            // Hidden placements should neither render nor trigger periodic collection.
+            const list = this.instances().filter(i => i.visible);
             if (list.length) {
                 for (const i of list) {
                     try { const cv = await draw(i); if (cv) this.image(i.spawnId, cv); } catch (e) { log.error('widget draw', e); }
                 }
-                if (++frames % 3 === 0 && typeof global.gc === 'function') { try { global.gc(); } catch (e) { /* ignore */ } }
+                ++frames;
                 if (frames % 200 === 0) {
                     log.info('widget loop: png ' + Math.round(this.timing.png / 200) + ' ms, hmi ' + Math.round(this.timing.push / 200) + ' ms per frame');
                     this.timing.png = 0; this.timing.push = 0;
                 }
             }
-            setTimeout(tick, list.length ? 1000 / Math.max(1, typeof fps === 'function' ? fps() : fps) : 1000);
+            drawing=false;
+            if(this.active())timer=setTimeout(tick,1000 / Math.max(.5,typeof fps==='function'?fps():fps));
         };
-        setTimeout(tick, 0);
+        this.onChange(wake);
+        wake();
     }
 }
 
@@ -620,12 +629,12 @@ async function runInner(impl) {
     active();
     const settings = new Settings(SPEC.settings);
     // impl.background(bg): what the app does with or without its screens (app.json "autostart": true, an app the
-    // platform starts by itself); bg = { app, log, settings, signals, spec, dataDir }. What it returns is
+    // platform starts by itself); bg = { app, log, settings, widget, signals, spec, dataDir }. What it returns is
     // ctx.background for impl.start.
     let background = null;
     if (impl && impl.background) {
         try {
-            background = await impl.background({ app, log, settings, signals: require('./signals'), spec: SPEC, dataDir: DATA_DIR });
+            background = await impl.background({ app, log, settings, widget, signals: require('./signals'), spec: SPEC, dataDir: DATA_DIR });
         } catch (e) { log.error('background start: ' + (e && e.stack || e)); }
         if (!app.rhmiApplication) { log.info('no screens for this start: running in the background'); return; }
     }

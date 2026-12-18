@@ -334,6 +334,13 @@
     "Unverified EGR coolant signal": "Segnale refrigerante EGR non verificato",
     "no reply": "Nessuna risposta",
     "reply too short": "Risposta troppo breve",
-    "out of range": "Fuori intervallo"
+    "out of range": "Fuori intervallo",
+    "Home widget · DPF": "Widget Home · DPF",
+    "Home widget · OPF": "Widget Home · OPF",
+    "Widget size": "Dimensione widget",
+    "Large": "Grande",
+    "Medium": "Medio",
+    "Small": "Piccolo",
+    "Large widget: BMW text": "Widget grande: testo BMW"
   }
 }

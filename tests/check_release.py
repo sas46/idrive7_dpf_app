@@ -20,6 +20,13 @@ with tarfile.open(p, 'r:gz') as t:
         assert f'package/rhmiData/uiDescriptions/{hmi}/application.xml' in names
     listing = json.loads(Path('mgu-store.json').read_text(encoding='utf-8'))['apps'][pkg['name']]
     spec = json.loads(Path('apps', pkg['name'], 'app.json').read_text(encoding='utf-8'))
+    assert pkg['version'] == spec['version']
+    prefix = 'package/rhmiDataStartWidget/'
+    widget = json.load(t.extractfile(prefix + 'application.json'))['application']
+    assert widget['type'] == 'StartWidget'
+    assert prefix + 'uiDescriptions/ID7/application.xml' in names
+    assert b'LT_Table_OnlineApps_DriveRecorderWidget' in t.extractfile(prefix + 'uiDescriptions/ID7/uiDescription.json').read()
+    assert 'package/javascript/home-widget.js' in names
     assert listing['title'] == spec['title']
     icon = Path('apps', pkg['name'], 'icon.png').read_bytes()
     assert t.extractfile(f"package/rhmiData/variantGroups/Common/images/{pkg['name']}_icon.png").read() == icon

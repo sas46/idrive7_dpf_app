@@ -375,3 +375,10 @@ Keep the English key exactly as written, including spaces and punctuation. Some 
 | `no reply` | Live Data → Raw replies |
 | `reply too short` | Live Data → Raw replies |
 | `out of range` | Live Data → Raw replies |
+| `Home widget · DPF` | Settings → Various settings → Home widget primary reading (diesel) |
+| `Home widget · OPF` | Settings → Various settings → Home widget primary reading (petrol) |
+| `Widget size` | Settings → Various settings → Large Home widget |
+| `Large` | Settings → Various settings → Large Home widget |
+| `Medium` | Settings → Various settings → Large Home widget |
+| `Small` | Settings → Various settings → Large Home widget |
+| `Large widget: BMW text` | Settings → Various settings → Large Home widget |

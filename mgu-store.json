@@ -2,16 +2,16 @@
   "apps": {
     "idrive7_dpf_app": {
       "title": "DPF/OPF Monitor",
-      "description": "DPF soot, ash, pressure, temperatures, live data, history, background tracking, KOMBI alerts, 3D DPF, glow plugs and EGR, demo and experimental driving regeneration request. Read-only petrol preview with OPF, Ignition and VANOS. ID8 untested.",
+      "description": "Live diesel DPF monitoring and read-only petrol OPF preview on selected BMWs. Track soot, temperatures, pressure and regeneration with history, background monitoring, KOMBI alerts, ID7 Home widgets and realistic 3D cutaways. Experimental diesel driving regeneration request. ID8 untested.",
       "author": "sas46",
       "texts": {
         "it": {
           "title": "DPF/OPF Monitor",
-          "description": "Fuliggine, ceneri, pressione e temperature DPF, dati live, cronologia, monitoraggio in background, avvisi KOMBI, viste 3D di DPF, candelette ed EGR, demo e richiesta sperimentale di rigenerazione in marcia. Anteprima benzina in sola lettura con OPF, accensione e VANOS. ID8 non testato."
+          "description": "Monitoraggio DPF diesel e anteprima OPF benzina in sola lettura su BMW compatibili. Fuliggine, temperature, pressione e rigenerazioni con cronologia, monitoraggio in background, avvisi KOMBI, widget Home ID7 e sezioni 3D realistiche. Richiesta sperimentale di rigenerazione diesel in marcia. ID8 non testato."
         },
         "zh-CN": {
           "title": "DPF/OPF Monitor",
-          "description": "DPF 烟炱、灰分、压力及温度，实时数据、历史记录、后台监测、KOMBI 通知、DPF、预热塞和 EGR 三维视图、演示和实验性行驶再生请求。汽油车只读预览包含 OPF、点火和 VANOS。ID8 尚未测试。"
+          "description": "实时监测柴油车 DPF，部分宝马汽油车支持 OPF 只读预览。查看烟炱、温度、压力和再生记录，支持后台监测、KOMBI 通知、ID7 主屏幕小组件和逼真的 3D 剖视图。柴油车行驶再生请求为实验功能。ID8 尚未测试。"
         }
       }
     }

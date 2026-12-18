@@ -52,7 +52,7 @@ function create(settings,now){
     if(!modeled())d.substrate=null;
     return d;
  }
- function tick(live){
+ function tick(live,record=true){
     if(demo())thermal=sim(opts,now());
     const pref=dual(live)?Number(settings.get('opfBank'))||1:0;
     if(pref!==lastBank){bank=pref===2?1:0;lastBank=pref;trace=[];last=-Infinity;}
@@ -80,6 +80,7 @@ function create(settings,now){
     }
     if(!due)return;
     last=now();
+    if(!record)return;
     trace.push({time:last,d:data});while(trace.length&&last-trace[0].time>300000)trace.shift();
  }
  function rawGroup(){
@@ -228,7 +229,9 @@ function create(settings,now){
     }
     return false;
  }
- return {draw,suspend,reset,tick,controls(o){opts=o;if(demo()&&!o.dual&&bank){bank=0;last=-Infinity;trace=[];}},keys(){
+ return {draw,suspend,reset,tick,widgetBank(){
+    return lastBank && lastBank===Number(settings.get('opfBank')) ? bank : settings.get('opfBank')===2?1:0;
+ },widgetData(){return {data,bank:dual(latest||{})?bank+1:0};},controls(o){opts=o;if(demo()&&!o.dual&&bank){bank=0;last=-Infinity;trace=[];}},keys(){
     const opf=['soot','dp','inlet','ash','substrate','filterTemp','regen'];
     if(page==='Live data'){
         if(settings.get('raw'))return rawKeys();

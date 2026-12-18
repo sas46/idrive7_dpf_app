@@ -30,6 +30,7 @@ jobs:
           test ! -e oap-sdk
           node tests/readonly-diag.test.js
           python tests/check_translations.py
+          node tests/home-widget.test.js
           node tests/visibility.test.js
           node tests/render-budget.test.js
           node tests/vehicle-request.test.js

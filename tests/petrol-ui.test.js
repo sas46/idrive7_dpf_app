@@ -28,6 +28,11 @@ async function run() {
         log:{info(){},debug(){},warn(){},error(...e){errors.push(e.join(' '));}}});
     const reads=[],calls = [], writes = [], listeners = [];
     hu.ctx.app = {};
+    let slot=0;
+    const changes=[];
+    hu.ctx.widget={active:()=>slot>0,instances:()=>slot?[{visible:true,big:slot===2}]:[],
+        onChange:fn=>changes.push(fn),loop(){}};
+    function place(size){slot=size;changes.forEach(fn=>fn('resize'));}
     Object.assign(hu.ctx.signals,{
         proxy: async()=>({}),
         onAvailable: async(p,cb)=>cb(true),
@@ -62,12 +67,26 @@ async function run() {
     assert(calls.includes(1)&&calls.every(id=>id===1||id===34));
     assert(reads[0]===0xf150&&reads.includes(0x5444)&&reads.every(id=>[0xf150,0x5444,0x5446,0x55c8,0x55ce,0x54b6,0x57cc].includes(id)),JSON.stringify(reads));
     assert(!d.tabInfo.tabs.includes('Regeneration'));
+    hu.ui.home();await delay(200);
+    reads.length=calls.length=0;
+    // DME8FF_R has no validated OPF regen DID. No substitute OBD or diesel polling.
+    await delay(2200);
+    assert.deepStrictEqual(calls,[]);
+    place(1);await delay(350);
+    assert.deepStrictEqual(reads.slice().sort(),[0x5444,0x54b6].sort());
+    reads.length=0;place(2);await delay(350);
+    assert.deepStrictEqual(reads.slice().sort(),[0x5444,0x54b6,0x57cc].sort());
+    place(0);assert(calls.every(sid=>sid===34));
     assert.equal(writes.length,0);
     assert(!hu.settings.shown(hu.settings.item('experimentalRegen')));
     assert(!hu.settings.shown(hu.settings.item('glowCylinders')));
     assert(!hu.settings.shown(hu.settings.item('sootMax')));
+    assert(!hu.settings.shown(hu.settings.item('widgetDpf')));
+    assert(hu.settings.shown(hu.settings.item('widgetOpf')));
     hu.settings.set('engineProfile','diesel');
     assert(hu.settings.get('experimentalRegen'));
+    assert(hu.settings.shown(hu.settings.item('widgetDpf')));
+    assert(!hu.settings.shown(hu.settings.item('widgetOpf')));
     assert.deepStrictEqual(errors,[]);
     console.log('Petrol UI: no diesel requests, no writes, preferences retained');
 }

@@ -54,6 +54,12 @@ mgu.run({
         setLanguage(settings.get('language'));
         settings.onChange(key => { if (key === 'language') setLanguage(settings.get(key)); });
         let foreground = false;
+        const homeVisible = () => !!(ctx.widget && ctx.widget.active());
+        // 0: hidden, 1: compact only, 2: at least one illustrated Home slot.
+        function homeSize() {
+            if (!homeVisible()) return 0;
+            return ctx.widget.instances && ctx.widget.instances().some(i=>i.visible!==false && i.big) ? 2 : 1;
+        }
         const enabled = () => settings.get('backgroundMonitor') !== false || foreground;
         const petrol = () => settings.get('engineProfile') === 'petrol';
         let session=0, petrolUI, petrolReader, petrolPageVisible=false;
@@ -145,7 +151,7 @@ mgu.run({
         async function readHistory() {
             const out = [];
             for (const did of cfg.history || []) {
-                if (!canRead() || requesting) break;
+                if (!foreground || !canRead() || requesting) return;
                 const misses = link.stats.missed;
                 const v = await rd.value('hist' + did, [{ did, bytes: 4, factor: 0.001, min: 1, max: 2000000 }]);
                 if (!enabled()) return;
@@ -162,6 +168,19 @@ mgu.run({
             if (pollTimer !== null) clearTimeout(pollTimer);
             pollTimer = setTimeout(poll, ms);
         }
+        // Keep DDE state and its temperature override fresh. readKey gates
+        // the additional active flags by the identified ECU family.
+        function backgroundKeys(size) {
+            const keys = ['regenReq','tDpf','opMode','afterTreatment'];
+            if (size) {
+                const choice = settings.get('widgetDpf');
+                keys.push(choice==='calc' ? 'sootSim' : 'soot');
+                if (size===2) keys.push('dp');
+            }
+            // One fresh distance sample confirms the end of a tracked cycle.
+            if (size || (regen && regen.endedAt && !(at.distSince>regen.endedAt))) keys.push('distSince');
+            return keys;
+        }
         async function poll() {
             pollTimer = null;
             if (polling || requesting) return;
@@ -170,10 +189,23 @@ mgu.run({
             try {
                 if (petrol()) {
                     const seq=session;
-                    const active=()=>seq===session&&petrol()&&petrolPageVisible&&foreground&&settings.get('demo')!=='on'&&link.ready&&link.available;
+                    const page=foreground && petrolPageVisible, size=homeSize();
+                    const active=()=>seq===session && petrol() && enabled() && settings.get('demo')!=='on' &&
+                        link.ready && link.available && (!page || (foreground && petrolPageVisible)) &&
+                        (!size || homeSize()>=size);
                     if(active()){
                         if(!petrolReader)petrolReader=require('./petrol-data').create(link,mono,()=>settings.get('dualOpf')===true);
-                        offline=0;await petrolReader.poll(active,petrolView().keys());
+                        offline=0;
+                        const keys=page ? petrolView().keys() : ['regen'];
+                        if(size){
+                            keys.push('regen','load','distance');
+                            if(settings.get('widgetOpf')!=='load')keys.push('soot');
+                            if(size===2)keys.push('dp');
+                            if(settings.get('showModel')!==false)keys.push('substrate');
+                            keys.push('filterTemp','inlet');
+                        }
+                        const bank=!page && size ? petrolView().widgetBank() : null;
+                        await petrolReader.poll(active,Array.from(new Set(keys)),bank);
                     }
                     return;
                 }
@@ -194,15 +226,17 @@ mgu.run({
                         retryAfter.regenReq = 0;
                         await readKey('regenReq');
                     } else {
-                        round++;
-                        const keys = round % 5 === 1 || wantSlow ? ALL : FAST;
-                        wantSlow = false;
+                        const full=foreground, size=full?0:homeSize();
+                        const keys=full ? (++round % 5 === 1 || wantSlow ? ALL : FAST) : backgroundKeys(size);
+                        if(full)wantSlow=false;
                         for (const k of keys) {
-                            if (!canRead() || requesting) break;
+                            if (!canRead() || requesting || full!==foreground || (size && homeSize()<size)) break;
                             await readKey(k);
+                            if (!full && k==='soot' && settings.get('widgetDpf')!=='mass' &&
+                                fail.soot && homeSize() && link.stats.missed===misses && !requesting) await readKey('sootSim');
                             if (link.stats.missed > misses) break;
                         }
-                        if (!requesting && canRead() && link.stats.missed === misses && (wantHistory || mono() - histAt > 300000)) {
+                        if (full && foreground && !requesting && canRead() && link.stats.missed === misses && (wantHistory || mono() - histAt > 300000)) {
                             wantHistory = false; await readHistory();
                         }
                         const egrActive = () => egrOpen && foreground && canRead() && !demoOn() &&
@@ -237,8 +271,8 @@ mgu.run({
             } catch (e) { offline = Math.min(3, offline + 1); log.warn('engine unit poll: ' + e); }
             finally {
                 polling = false;
-                schedule(!enabled() ? 1000 : offline ? (foreground ? [0,1000,2000,5000] : [0,10000,20000,60000])[offline] :
-                    recovered && foreground ? 150 : Math.max(1, settings.get('rate') || 2) * 1000);
+                if(enabled()) schedule(offline ? (foreground ? [0,1000,2000,5000] : [0,10000,20000,60000])[offline] :
+                    recovered && foreground ? 150 : Math.max(foreground ? 1 : 2, settings.get('rate') || 2) * 1000);
             }
         }
         function refreshPolicy() {
@@ -249,7 +283,7 @@ mgu.run({
             // Never interpret stale data as a regeneration end after a pause.
             regen = null;
             Object.keys(at).forEach(k => delete at[k]);
-            if (paused) { cluster.testUntil = 0; cluster.update(null, false, false); }
+            if (paused) { petrolReader=null; cluster.testUntil = 0; cluster.update(null, false, false); }
             else { offline = 0; wantSlow = true; wantHistory = true; if (!polling) schedule(0); }
         }
         settings.onChange(k => { if (k === 'backgroundMonitor') refreshPolicy(); });
@@ -267,7 +301,7 @@ mgu.run({
         }
 
         /** One snapshot of every value in real units (null = no recent reading). */
-        function data() {
+        function data(minimal=false) {
             if(petrol())return {demo:settings.get('demo')==='on'};
             if (demoOn()) {
                 if (!demo) demo = new DemoDpf(threshold());
@@ -277,12 +311,13 @@ mgu.run({
                 return sim;
             }
             demo = null; demoVals = null;
-            const out = { demo: false, history: histOdo, coolant: mono() - coolantAt < 15000 ? coolant : null };
+            const now=mono();
+            const out = minimal ? {demo:false} : { demo: false, history: histOdo, coolant: now - coolantAt < 15000 ? coolant : null };
             const fastMax = Math.max(15000, (settings.get('rate') || 2) * 5000);
-            ALL.forEach((k) => { out[k] = at[k] && mono() - at[k] < (FAST.indexOf(k) >= 0 ? fastMax : 120000) ? live[k] : null; });
+            (minimal ? ['tDpf','distSince'] : ALL).forEach((k) => { out[k] = at[k] && now - at[k] < (FAST.indexOf(k) >= 0 ? fastMax : 120000) ? live[k] : null; });
             const fresh = Math.min(15000,Math.max(6000,(settings.get('rate')||2)*3000));
             for (const k of ['lock','regenReq','opMode','afterTreatment','variant']) {
-                if (!link.available || fail[k] || !at[k] || mono()-at[k] >= (k === 'variant' ? 90000 : fresh)) out[k] = null;
+                if (!link.available || fail[k] || !at[k] || now-at[k] >= (k === 'variant' ? 90000 : fresh)) out[k] = null;
                 else out[k] = live[k];
             }
             out.active = observe(flags,out);
@@ -321,23 +356,23 @@ mgu.run({
             wantHistory = true;
         }
         function tick() {
+            if (!enabled()) return;
+            const visible = foreground || homeVisible();
+            if (!visible && settings.get('demo')==='on') return;
             if(petrol()){
                 snap=data();
-                if(enabled()){
-                    if(!link.available)petrolReader=null;
-                    const sample=petrolReader&&link.available?petrolReader.snapshot():{};
-                    if(!snap.demo && mono()-coolantAt<10000 && !G.isNum(sample.coolant))sample.coolant=coolant;
-                    petrolView().tick(sample);
-                    if(!snap.demo){
-                        try {cluster.updatePetrol(require('./opf-status').state(sample),sample.opfTimestamp);}
-                        catch(e){cluster.close();log.warn('OPF notification: '+e);}
-                    }
+                if(!link.available)petrolReader=null;
+                const sample=petrolReader&&link.available?petrolReader.snapshot(foreground):{};
+                if(!snap.demo && mono()-coolantAt<10000 && !G.isNum(sample.coolant))sample.coolant=coolant;
+                if(visible)petrolView().tick(sample,foreground);
+                if(!snap.demo){
+                    try {cluster.updatePetrol(require('./opf-status').state(sample),sample.opfTimestamp);}
+                    catch(e){cluster.close();log.warn('OPF notification: '+e);}
                 }
                 return;
             }
-            if (!enabled()) { snap = data(); return; }
-            if (demo && foreground) demoVals = demo.sample();
-            const d = snap = data();
+            if (demo && visible) demoVals = demo.sample();
+            const d = snap = data(!visible);
             if (!d.demo && (!link.available || (!d.active && (fail.regenReq || !G.isNum(d.regenReq))))) {
                 if (regen && mono() - (at.regenReq || 0) > 60000) regen = null;
                 cluster.update(null, false, stationary());
@@ -359,11 +394,12 @@ mgu.run({
                 wantSlow = true;
             }
             if (regen && regen.endedAt && (d.demo || (link.available && !fail.regenReq && G.isNum(d.regenReq)))) {
-                const fresh = d.demo || (at.distSince && at.distSince > regen.endedAt);
+                const fresh = d.demo || (!fail.distSince && at.distSince && at.distSince > regen.endedAt);
                 if (fresh || mono() - regen.endedAt > 30000) {
-                    const reset = G.isNum(d.distSince) && d.distSince < 2;
-                    const burnt = G.isNum(d.soot) && G.isNum(regen.sootStart) && d.soot < regen.sootStart * 0.4;
-                    finish(regen, d, reset || burnt ? 'completed' : 'interrupted');
+                    const reset = fresh && G.isNum(d.distSince) && d.distSince < 2;
+                    const burnt = (d.demo || at.soot > regen.endedAt) && G.isNum(d.soot) && G.isNum(regen.sootStart) && d.soot < regen.sootStart * 0.4;
+                    if (fresh || burnt) finish(regen, d, reset || burnt ? 'completed' : 'interrupted');
+                    else log.warn('Regeneration outcome unknown: no fresh distance');
                     if (G.isNum(d.distSince)) lastDist = d.distSince;  // (not "a regeneration the app didn't see")
                     regen = null;
                 }
@@ -381,7 +417,7 @@ mgu.run({
             }
             const freshCluster = !d.demo && link.ready && link.available && (d.active || G.isNum(d.regenReq));
             try { cluster.update(d.regenReq, freshCluster, stationary(), d.stateTemp, d.active); } catch(e) { cluster.close(); log.warn('cluster notification: '+e); }
-            if (mono() - lastTrace >= TRACE_S * 1000) {
+            if (foreground && mono() - lastTrace >= TRACE_S * 1000) {
                 lastTrace = mono();
                 trace.push([lastTrace, d.soot, d.tDpf, d.tOxi, d.dp, d.demo]);
                 while (trace.length > TRACE_N) trace.shift();
@@ -762,6 +798,24 @@ mgu.run({
             line(locked ? 'Regeneration locked' : message || reason || (armed ? 'Writes the DDE fuel counter (QFL) to 200 L.' : 'Press twice to confirm'),450,22,locked ? red : P.text2);
             if (!d.demo && d.variant) line('DDE ' + d.variant.toString(16).toUpperCase().padStart(6,'0'),487,19,P.dim);
         }
+        if (ctx.widget && ctx.spec.startWidget) {
+            ctx.widget.onChange(() => { if (homeVisible() && enabled() && !polling && !requesting && !offline) schedule(0); });
+            require('./home-widget').install(ctx.widget, settings, mono, () => {
+                if (!enabled()) return {petrol:petrol(),unit:tU(),du:distanceUnit()};
+                if (petrol()) {
+                    const { data:d, bank } = petrolView().widgetData();
+                    const temp = [d.substrate,d.filterTemp,d.inlet].find(Number.isFinite);
+                    const status = d.status === 'PASSIVE_CONDITIONS' && !settings.get('passiveIndicator') ? null : d.status;
+                    return { petrol:true, bank, demo:settings.get('demo')==='on', status,
+                        soot:d.soot, choice:settings.get("widgetOpf"), load:d.load, dp:d.dp, heat:Number.isFinite(d.substrate)?d.substrate:d.filterTemp,
+                        temp:T(temp), unit:tU(), distance:distance(d.distance), du:distanceUnit() };
+                }
+                const d = snap;
+                return { petrol:false, demo:d.demo, status:regenerationState(d.regenReq,d.stateTemp,d.active),
+                    soot:d.soot, calc:d.sootSim, choice:settings.get("widgetDpf"), threshold:threshold(), dp:d.dp, heat:d.tDpf,
+                    temp:T(d.tDpf), unit:tU(), distance:distance(d.distSince), du:distanceUnit() };
+            });
+        }
         return { attach(view) {
         const ctx = view, ui = view.ui;
         const resources = require('./kit/locale.json').staticText || {};
@@ -819,10 +873,15 @@ mgu.run({
         }
         const refreshForeground = () => {
             const wasVisible = foreground;
-            foreground = ['MAIN','SETTINGS'].some(n => ui.isVisible(n) && (!ui.hasFocus || ui.hasFocus(n)));
+            foreground = !!(ctx.manualPreview || (ui.isVisible('MAIN') && !ui.isVisible('SETTINGS') &&
+                (!ui.hasFocus || ui.hasFocus('MAIN')) && (!ctx.display || !ctx.display.pageVisible || ctx.display.pageVisible())));
             if (!foreground) { resetForce(); setGlowOpen(false); setEgrOpen(false); }
             refreshPolicy();
-            if (!wasVisible && foreground && offline && !polling && !requesting) schedule(0);
+            if (!wasVisible && foreground) {
+                snap=data();
+                wantSlow=true;
+                if (!polling && !requesting) schedule(0);
+            }
         };
         ui.onVisible(refreshForeground);
         if (ui.onFocus) ui.onFocus(refreshForeground);
@@ -852,6 +911,7 @@ mgu.run({
             resetForce();
         }
         if (display && display.onPageVisibility) display.onPageVisibility(on => {
+            refreshForeground();
             if (!on) suspendModels();
         });
 

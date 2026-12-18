@@ -54,6 +54,27 @@ In Live Data, press the group heading above the right column to cycle through OP
 
 **Live petrol diagnostics** use F150 to select a read-only OPF and VANOS map on supported DMEs. Confirm two physical filters before enabling **Two OPFs installed (DME8FF_R)**. The engine layout alone does not determine the exhaust layout. E854 can report active or passive regeneration on supported variants. No inferred percentage, service regeneration, completion or overlap. Unsupported readings stay unavailable. Tested with simulated replies only. [Diagnostic coverage and evidence](PETROL_DME_MAPPING.md).
 
+## iDrive 7 Home widgets
+
+Edit a Home page and look for **DPF/OPF Monitor** in the widget list. The Home slot determines the size. The compact view shows soot or load, temperature, regeneration status and distance since regeneration. The large view adds a filter cutaway and differential pressure. Tap to open the app.
+
+In **Settings → Various settings**, only the widget option for the current engine profile appears.
+
+- **Home widget · DPF** selects measured or calculated soot. Auto prefers measured soot. A tilde marks calculated values. The bar uses the app's diesel regeneration threshold.
+- **Home widget · OPF** selects soot mass or reported load. Auto prefers grams. The bar requires an OPF load reading. B1/B2 identifies the selected bank on dual-filter vehicles. Temperature follows Overview, preferring substrate, then filter, then inlet.
+
+For the large widget, **Widget size** adjusts the artwork inside the Home slot. Start with Medium. **Large widget: BMW text** is off by default. The app draws the labels in the 768 × 512 image. Enable the option to try native BMW labels. Updating preserves saved preferences. Neither setting changes the compact widget.
+
+Keep background monitoring enabled for live readings on Home. Missing values appear as `--`. DEMO identifies simulated data. Native compact text uses ASCII and falls back to English for unsupported characters.
+
+Both widget sizes have been tested on an iDrive 7 G05. ID8 retains the full app without a Home widget.
+
+## Background monitoring
+
+With the app off screen, diesel polling is limited to regeneration status, pre-DPF exhaust temperature and the active flags supported by the identified DDE. A fresh distance reading after a cycle helps distinguish completion from interruption. Petrol monitoring checks the dedicated OPF status where available. Engine identification is refreshed periodically.
+
+A visible Home widget adds the readings it displays. Only the large widget needs differential pressure. Hidden widgets stop drawing. Full polling and graph sampling resume when you return to the app. A cycle observed entirely in the background may have missing soot values in History. Turn off background monitoring to pause diagnostic polling and KOMBI monitoring when you leave the app.
+
 ## KOMBI notification setup
 
 1. In full-screen mode open **Settings → Instrument cluster notification settings → Cluster Render**. Enabling notifications also checks availability.

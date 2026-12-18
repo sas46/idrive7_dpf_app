@@ -684,6 +684,13 @@ class Display {
     onPageVisibility(fn) { this.pageHandlers.push(fn); }
     _pageChanged() {
         const surface = this._surfaceVisible();
+        // _keep restarts the watchdog with the first frame after returning.
+        if (!surface && this.keepTimer) {
+            clearInterval(this.keepTimer);
+            this.keepTimer=null;
+            this.last=null;
+            this.lastWords=null;
+        }
         if (!surface && this.sheetTimer) { clearInterval(this.sheetTimer); this.sheetTimer = null; }
         if (surface && this.sheet && !this.sheetTimer) this.sheetTimer = setInterval(() => this._paintSheet(), 33);
         const shown = this.pageVisible();

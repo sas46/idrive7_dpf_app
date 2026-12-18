@@ -369,6 +369,13 @@
     "Unverified EGR coolant signal": "未验证的 EGR 冷却液信号",
     "no reply": "无响应",
     "reply too short": "响应过短",
-    "out of range": "超出范围"
+    "out of range": "超出范围",
+    "Home widget · DPF": "主屏幕小组件 · DPF",
+    "Home widget · OPF": "主屏幕小组件 · OPF",
+    "Widget size": "小组件大小",
+    "Large": "大",
+    "Medium": "中",
+    "Small": "小",
+    "Large widget: BMW text": "大型小组件：BMW 原生文字"
   }
 }

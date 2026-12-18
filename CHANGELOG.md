@@ -1,3 +1,37 @@
+## 0.2.5 — Home widgets and lower background activity
+
+### iDrive 7 Home widgets
+
+- Add DPF/OPF Monitor to Home in compact or large format. Both follow your engine profile, units and selected OPF bank.
+- The large widget includes a high-resolution filter cutaway and differential pressure. Choose Small, Medium or Large to adjust the content within the tile.
+- **Large widget: BMW text** now defaults to **Off**. Existing saved preferences are preserved.
+- Updated the app icon and MGU Store description.
+
+### Background monitoring
+
+- When the app is hidden, diesel monitoring focuses on regeneration status, pre-DPF exhaust temperature and supported DDE status flags. A fresh distance reading helps confirm the outcome after a cycle.
+- Petrol monitoring uses the OPF regeneration status where supported. Visible widgets add only the readings needed for their layout.
+- Hidden views stop rendering and collecting graph samples. Full live readings resume when you return.
+
+**Compatibility:** Home widgets are for iDrive 7. The main app still supports iDrive 8, unverified on hardware.
+
+## 0.2.4 — Large Home widget
+
+- The large iDrive 7 Home widget now uses a transparent 768 × 512 image with native BMW text by default. Switch to drawn labels if your firmware hides the text.
+- Choose Large, Medium or Small to adjust the content within the large slot. The compact widget is unchanged.
+- Rounded the icon corners and updated the Store description in English, Italian and Simplified Chinese.
+
+## 0.2.3 — Home widgets
+
+### iDrive 7 Home widgets
+
+- Add DPF/OPF Monitor to Home in a compact text layout or a large illustrated layout.
+- Both sizes follow the active engine profile, units and selected OPF bank. The large view also shows differential pressure.
+- Choose measured or calculated soot for diesel, or soot mass or reported load for petrol. Auto is the default.
+- Visible widgets reuse the app's read-only data and refresh about every two seconds. Hidden widgets stop drawing.
+
+Tested in the PC emulator only. Native placement, cropping and touch behavior still need confirmation on an iDrive 7 head unit. The app retains iDrive 8 support without an ID8 Home widget.
+
 ## 0.2.2 — DPF/OPF Monitor
 
 DPF Monitor is now **DPF/OPF Monitor**. The new icon shows both filters. The package ID is unchanged, so existing installations can update in place.

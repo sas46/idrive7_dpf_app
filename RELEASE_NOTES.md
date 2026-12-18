@@ -1,17 +1,16 @@
-# DPF/OPF Monitor v0.2.2
+# DPF/OPF Monitor v0.2.5
 
-DPF Monitor is now **DPF/OPF Monitor**. The new icon shows both filters. The package ID is unchanged, so existing installations can update in place.
+### iDrive 7 Home widgets
 
-### What's new
+- Add DPF/OPF Monitor to Home in compact or large format. Both follow your engine profile, units and selected OPF bank.
+- The large widget includes a high-resolution filter cutaway and differential pressure. Choose Small, Medium or Large to adjust the content within the tile.
+- **Large widget: BMW text** now defaults to **Off**. Existing saved preferences are preserved.
+- Updated the app icon and MGU Store description.
 
-- **Raw Live Data** — Use the top-left button to cycle through DPF, EGR and Glow plugs on diesel, or OPF, Combustion, VANOS, Air / Turbo and Ignition on petrol.
-- **EGR** — The coolant reading now shows engine coolant from CDS. The separate EGR cooler signal (49A3) returned implausible values on a cold engine. It is now requested and displayed as raw bytes only in the EGR diagnostic table.
-- **Glow plugs** — The cylinder head stays visible during temporary signal loss. Missing readings appear as dashes.
-- **Ignition and VANOS** — Reduced animation memory use and frame rate. The app releases cached graphics when you leave the view.
-- **Languages and documentation** — Updated Italian and Simplified Chinese translations. The README now includes animated previews of OPF Overview, Ignition and VANOS.
+### Background monitoring
 
-### Compatibility
+- When the app is hidden, diesel monitoring focuses on regeneration status, pre-DPF exhaust temperature and supported DDE status flags. A fresh distance reading helps confirm the outcome after a cycle.
+- Petrol monitoring uses the OPF regeneration status where supported. Visible widgets add only the readings needed for their layout.
+- Hidden views stop rendering and collecting graph samples. Full live readings resume when you return.
 
-Tested in the emulator. On-vehicle validation of these changes is pending, including stability on MGU hardware. The author has no access to an iDrive 8 vehicle for testing.
-
-Petrol monitoring is read-only and depends on the DME variant. The experimental diesel feature requests regeneration while driving. The DDE decides when the cycle starts. Stationary regeneration is unavailable.
+**Compatibility:** Home widgets are for iDrive 7. The main app still supports iDrive 8, unverified on hardware.

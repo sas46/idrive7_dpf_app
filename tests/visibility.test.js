@@ -95,6 +95,7 @@ async function run() {
     await delay(150); only('drawEgr');
     ui.home();
     await idle(1550); // includes renderer keepalive
+    assert(!d.keepTimer && !d.last, 'hidden renderer retained its watchdog or frame');
     assert.deepStrictEqual(errors,[]);
     hu.settings.set(field.key,false);
     assert.strictEqual(headUnit(stage,opts).settings.get(field.key),false);
