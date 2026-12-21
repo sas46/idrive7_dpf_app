@@ -12,7 +12,9 @@ function dieselEcu(index){
 }
 
 function report(ctx,simulate){
-    const {settings,petrol,demo,raw,rd,cfg,names,glow,egr}=ctx;
+    const {settings,petrol,demo,rd,cfg,names,glow,egr}=ctx;
+    const test=demo&&petrol&&!simulate&&ctx.previewOpf;
+    const raw=test?test.raw:ctx.raw;
     const layout=petrol?settings.get('sparkLayout'):{3:'B37',4:'B47',6:'B57'}[settings.get('glowCylinders')];
     const engine=[t(petrol?'Petrol':'Diesel')];
     if(layout&&layout!=='Auto')engine.push(t('Layout')+' '+layout);
@@ -22,7 +24,7 @@ function report(ctx,simulate){
     const rows=[
         {label:'If you have troubles/errors scan the QR Code here'},
         {label:'Engine type',value:engine.join('   /   ')},
-        {label:'Control unit',value:demo?t('DEMO'):(ecu||t('Unknown'))+code}
+        {label:'Control unit',value:demo?t('DEMO')+(test?' / '+test.family:''):(ecu||t('Unknown'))+code}
     ];
     let attempts=0;
     function check(label,id,ok,bytes){
@@ -33,7 +35,7 @@ function report(ctx,simulate){
             reason:nrc?'NRC '+nrc[1]:
                 bytes&&bytes!=='--'&&bytes!=='no reply'?'Invalid reply':'no reply'});
     }
-    if(demo){
+    if(demo&&!test){
         if(simulate){
             if(petrol){
                 const map=require('./petrol-dids').maps.DME8FF_R;
@@ -48,13 +50,36 @@ function report(ctx,simulate){
         }else attempts=1;
     }else if(petrol){
         const labels=require('./petrol').names;
+        // Export only the last successful OPF temperature frames for this ECU.
+        const {maps,second,temperatures}=require('./petrol-dids');
+        const replies=[],stats=[];
+        const interval=test?test.rate:settings.get('rate');
+        if(Number.isFinite(interval))replies.push('Polling '+interval+' s');
         for(const id of Object.keys(raw)){
             const r=raw[id];
-            if(r.bank&&!settings.get('dualOpf'))continue;
+            if(r.bank&&!(test?test.dual:settings.get('dualOpf')))continue;
+            const spec=(r.bank&&ecu==='DME8FF_R'?second:maps[ecu]||{})[r.key];
+            const last=r.last||r;
+            const valid=spec&&spec.id.toString(16).toUpperCase()===id;
+            if(valid&&(temperatures.includes(r.key)||r.value==null)&&Number.isFinite(last.value)&&
+               /^62 [A-F0-9]{2} [A-F0-9]{2} [A-F0-9]{2} [A-F0-9]{2}$/.test(last.bytes)&&
+               last.bytes.slice(3,8).replace(' ','')===id){
+                replies.push('UDS 22 '+id+' '+labels[r.key]+(r.bank?' B2':'')+' RAW '+last.bytes+
+                    ' = '+Number(last.value.toFixed(2))+' '+(r.unit==='°C'?'C':r.unit)+(r.seconds!=null?' age '+r.seconds+' s':'')+
+                    (r.suspect?' CHECK repeated 0A AB':''));
+            }
+            if(r.ok!=null&&(valid||/^[0-9A-F]{2}$/.test(id))){
+                stats.push(id+' '+[r.ok,r.missed,r.refused,r.other].join('/')+
+                    (r.retry===Infinity?' paused':'')+(r.held?' held '+r.seconds+'s':''));
+            }
             const label=r.key==='support'?'OBD':r.key==='distance'?'Since regeneration':labels[r.key]||r.key;
             if(r.key==='variant'&&Number.isInteger(index)){attempts++;continue;}
-            check(r.bank?t(label)+' B2':label,id,r.value!=null&&r.value!=='--',r.bytes);
+            check(r.bank?t(label)+' B2':label,id,!r.suspect&&r.value!=null&&r.value!=='--',r.bytes);
+            if(r.suspect&&!r.held)rows[rows.length-1].reason='Check sensor';
+            if(r.held)rows[rows.length-1].reason=t('no reply')+' · '+r.seconds+' s';
         }
+        if(stats.length)replies.push('ID OK/NoReply/NRC31/Other',...stats);
+        if(replies.length)rows[2].replies=replies;
     }else{
         const aux={valve:'EGR valve',bypass:'EGR bypass',outlet:'EGR outlet temperature',
             coolant:'Engine coolant',count:'Cylinders',state:'DDE state',power:'Measured power',
@@ -85,20 +110,20 @@ function open(ctx){
     const rows=()=>failed&&ctx.previewFailures()?failed:normal;
     const qr=require('./reading-qr');
     let code=null;
-    function openCode(){code=qr.encode(rows());}
+    function openCode(){code=qr.viewer(rows());}
     function back(){if(code){code=null;return null;}return 'close';}
     const top=151, height=31;
     let offset=0,limit=0,controller=false;
     const clamp=y=>Math.max(0,Math.min(limit,y));
     return {
         title,rows,
-        move(d){if(!code){controller=true;offset=clamp(offset+d*height);}},
-        scroll(dy){if(!code){controller=false;offset=clamp(offset+dy);}},
+        move(d){if(code)code.move(d);else{controller=true;offset=clamp(offset+d*height);}},
+        scroll(dy){if(code)code.move(dy);else{controller=false;offset=clamp(offset+dy);}},
         top(){return offset===0;},
         back,
         press(){return code?back():openCode();},
         draw(r,p){
-            if(code)return qr.draw(r,p,code,back);
+            if(code)return code.draw(r,p,back);
             const data=rows(), count=data.length-3, right=r.w-50;
             const viewport=512+(r.extra||0)-top;
             limit=Math.max(0,count*height-viewport);
@@ -113,7 +138,7 @@ function open(ctx){
                 r.text(data[i].label,48,y,21,p.dim);
                 r.text(data[i].value,345,y,22,p.text);
             }
-            if(data[3].value)r.text(t('Unavailable')+'   '+count,right,135,20,p.dim,{align:'right'});
+            if(data[3].value)r.text(t(data.some(row=>row.reason==='Check sensor')?'Check readings':'Unavailable')+'   '+count,right,135,20,p.dim,{align:'right'});
             r.fillRect(44,top-5,right-44,2,p.sel||p.accent);
             r.clip(0,top,r.w,viewport);
             for(let i=Math.floor(offset/height);i<count&&i*height<offset+viewport;i++){

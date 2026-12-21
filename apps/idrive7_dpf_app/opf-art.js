@@ -142,7 +142,7 @@ function caption(cv, P, x, y, label, value, unit, decimals) {
 
 function drawDpf(cv, P, x0, y0, s, zoom=1) {
     const soot = isNum(s.load) ? clamp(s.load / 100, 0, 1) : 0;
-    const temperature=isNum(s.substrate)?s.substrate:s.filterTemp;
+    const temperature=isNum(s.filterTemp)?s.filterTemp:s.substrate;
     const heat = isNum(temperature) ? clamp((temperature - 300) / 300, 0, 1) : 0;
     const bx = x0 + BX*zoom, by = y0 + BY*zoom;
     const scale = cv.textScale || 1;
@@ -154,19 +154,24 @@ function drawDpf(cv, P, x0, y0, s, zoom=1) {
         cv.polyline(points.map(([x, y]) => [x0 + x*zoom, y0 + y*zoom]), 1.2, '#617b93');
         cv.circle(x0 + end[0]*zoom, y0 + end[1]*zoom, 2, '#8eaac0');
     };
-    leader([[130, 86], [130, 115], [167, 142]], [167, 142]);
-    leader([[370, 86], [370, 134]], [370, 134]);
-    leader([[610, 86], [610, 107], [513, 137]], [513, 137]);
+    if(isNum(s.temperature)){
+        leader([[130, 86], [130, 115], [167, 142]], [167, 142]);
+        caption(cv,P,x0+130*zoom,y0+22*zoom,s.temperatureLabel,s.T(s.temperature),s.tUnit,0);
+    }
+    if(isNum(s.soot)){
+        leader([[370, 86], [370, 134]], [370, 134]);
+        caption(cv,P,x0+370*zoom,y0+22*zoom,'Soot',s.soot,'g',1);
+    }
+    if(isNum(s.ash)){
+        leader([[610, 86], [610, 107], [513, 137]], [513, 137]);
+        caption(cv,P,x0+610*zoom,y0+22*zoom,'Ash',s.ash,'g',1);
+    }
+    if(!isNum(s.dp))return;
     leader([[370, 294], [274, 294], [261, 262]], [261, 262]);
     leader([[370, 294], [467, 294], [480, 262]], [480, 262]);
-
-    caption(cv, P, x0 + 130*zoom, y0 + 22*zoom, isNum(s.filterTemp)?'OPF temperature':isNum(s.substrate)?'Modeled OPF temperature':'Before OPF',
-        s.T(isNum(s.filterTemp)?s.filterTemp:isNum(s.substrate)?s.substrate:s.tDpf), s.tUnit, 0);
-    caption(cv, P, x0 + 370*zoom, y0 + 22*zoom, 'Soot', s.soot, 'g', 1);
-    caption(cv, P, x0 + 610*zoom, y0 + 22*zoom, 'Ash', s.ash, 'g', 1);
-    const dp = isNum(s.dp) ? s.dp.toFixed(0) : '--';
+    const dp = s.dp.toFixed(0);
     cv.text('Pressure difference', x0 + 358*zoom, y0 + 321*zoom, 19, P.dim, { align: 'right' });
-    const width = cv.text(dp, x0 + 375*zoom, y0 + 323*zoom, 30, isNum(s.dp) ? P.text : P.dim, { font: 'light' });
+    const width = cv.text(dp, x0 + 375*zoom, y0 + 323*zoom, 30, P.text, { font: 'light' });
     cv.text(' mbar', x0 + 375*zoom + width, y0 + 323*zoom, 18, P.dim);
 }
 module.exports = { thumbnail, drawDpf, W, H };

@@ -1,7 +1,7 @@
 {
   "id": "idrive7_dpf_app",
   "title": "DPF/OPF Monitor",
-  "version": "0.2.7",
+  "version": "0.2.8",
   "screens": [
     {
       "name": "MAIN",
@@ -342,16 +342,6 @@
     {
       "key": "showGas",
       "label": "Show gas flow",
-      "group": "Various settings",
-      "when": {
-        "engineProfile": "petrol"
-      },
-      "type": "bool",
-      "default": true
-    },
-    {
-      "key": "showTiming",
-      "label": "Show valve timing diagram",
       "group": "Various settings",
       "when": {
         "engineProfile": "petrol"

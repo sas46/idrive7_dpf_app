@@ -54,7 +54,10 @@ async function run() {
     assert.equal(d.sheet.title,'Diagnostic readings');
     d.sheetTargets[1].act();
     d._paintSheet();
-    assert.equal(d.sheetTargets.length,1);
+    assert.equal(d.sheetTargets.length,2);
+    d.sheetTargets[1].act();
+    d._paintSheet();
+    assert(d.sheetTargets.length>=2);
     assert.equal(d.sheetTargets[0].act(),null);
     d._paintSheet();
     assert.equal(d.sheetTargets[0].act(),'close');

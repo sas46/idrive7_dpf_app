@@ -79,9 +79,9 @@ async function run() {
     await delay(2200);
     assert.deepStrictEqual(calls,[]);
     place(1);await delay(350);
-    assert.deepStrictEqual(reads.slice().sort(),[0x5444,0x54b6].sort());
+    assert.deepStrictEqual(reads.slice().sort(),[0x5444,0x579b].sort());
     reads.length=0;place(2);await delay(350);
-    assert.deepStrictEqual(reads.slice().sort(),[0x5444,0x54b6,0x57cc].sort());
+    assert.deepStrictEqual(reads.slice().sort(),[0x5444,0x579b,0x57cc].sort());
     place(0);assert(calls.every(sid=>sid===34));
     assert.equal(writes.length,0);
     assert(!hu.settings.shown(hu.settings.item('experimentalRegen')));

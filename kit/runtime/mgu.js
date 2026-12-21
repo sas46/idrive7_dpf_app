@@ -581,7 +581,7 @@ function wireSettings(ctx) {
             const qrRow = { label: 'QR log', value: 'The app\'s log as codes to photograph', open: () => qrLogSheet({ file: LOG_FILE, app: SPEC.id, version: SPEC.version }) };
             const sh = listSheet(settings, null, { version: SPEC.version, extra: () => settingsRows.concat([qrRow]) });
             sh.settings = true;
-            sh.onClose = () => refresh();
+            sh.onClose = () => { if(sh.child && sh.child.onClose)sh.child.onClose(); refresh(); };
             if (d.openSheet(sh)) return null;
             return refresh().then(() => ui.open('SETTINGS'));
         });

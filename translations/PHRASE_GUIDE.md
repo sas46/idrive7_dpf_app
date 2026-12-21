@@ -96,6 +96,16 @@ Keep the English key exactly as written, including spaces and punctuation. Some 
 | `Not available on this vehicle` | Shared label or kit vocabulary; no dedicated menu item |
 | `Notification display mode` | Settings → Instrument cluster notification settings → Notification display mode |
 | `Notification duration` | Settings → Instrument cluster notification settings → Notification duration |
+| `Position with Assisted Driving View` | Settings → Instrument cluster notification settings → Assisted Driving View |
+| `Reset` | Settings → Instrument cluster notification settings → Assisted Driving View |
+| `Test ON` | Settings → Instrument cluster notification settings → Assisted Driving View |
+| `Test OFF` | Settings → Instrument cluster notification settings → Assisted Driving View |
+| `Step` | Settings → Instrument cluster notification settings → Assisted Driving View |
+| `Enable cluster notifications first` | Settings → Instrument cluster notification settings → Assisted Driving View |
+| `Test only with Assisted Driving View` | Settings → Instrument cluster notification settings → Assisted Driving View |
+| `Assisted Driving View active` | Settings → Instrument cluster notification settings → Assisted Driving View |
+| `Waiting for Assisted Driving View` | Settings → Instrument cluster notification settings → Assisted Driving View |
+| `Adjust only when parked.` | Settings → Instrument cluster notification settings → Assisted Driving View |
 | `Now` | History, Overview → filter illustration |
 | `OFFLINE` | Shared label or kit vocabulary; no dedicated menu item |
 | `OXI CAT` | Shared label or kit vocabulary; no dedicated menu item |
@@ -259,6 +269,7 @@ Keep the English key exactly as written, including spaces and punctuation. Some 
 | `OPF ash mass` | Petrol / OPF and Live Data |
 | `OPF differential pressure` | Petrol / OPF and Live Data |
 | `Exhaust backpressure` | Petrol / OPF and Live Data |
+| `OPF inlet sensor` | Petrol / OPF and Live Data |
 | `Before OPF` | Petrol / OPF and Live Data |
 | `After OPF` | Petrol / OPF and Live Data |
 | `Modeled OPF temperature` | Petrol / OPF and Live Data |
@@ -282,7 +293,6 @@ Keep the English key exactly as written, including spaces and punctuation. Some 
 | `Exhaust deviation` | Petrol / OPF and Live Data |
 | `Valvetronic lift` | Petrol / OPF and Live Data |
 | `Target lift` | Petrol / OPF and Live Data |
-| `Valve overlap` | Petrol / OPF and Live Data |
 | `Internal EGR` | Petrol / OPF and Live Data |
 | `Residual gas fraction` | Petrol / OPF and Live Data |
 | `Intake pressure (abs)` | Petrol / OPF and Live Data |
@@ -331,12 +341,10 @@ Keep the English key exactly as written, including spaces and punctuation. Some 
 | `Normal` | Settings → Various settings → Animation speed |
 | `Slow motion` | Settings → Various settings → Animation speed |
 | `Show gas flow` | Settings → Various settings → Show gas flow |
-| `Show valve timing diagram` | Settings → Various settings → Show valve timing diagram |
 | `Show modeled values` | Settings → Various settings → Show modeled values |
 | `Passive regeneration indicators` | Settings → Various settings → Passive regeneration indicators |
 | `Live data group` | Settings → Various settings → Live data group |
 | `Active OPF regeneration notifications` | Settings → Instrument cluster notification settings → Active OPF regeneration notifications |
-| `Minimum overlap` | 3D VIEW → VANOS |
 | `Residual gas retention` | 3D VIEW → VANOS |
 | `Scavenging` | 3D VIEW → VANOS |
 | `Flow direction unknown` | 3D VIEW → VANOS |
@@ -345,7 +353,6 @@ Keep the English key exactly as written, including spaces and punctuation. Some 
 | `Residual gas mass` | 3D VIEW → VANOS |
 | `Educational demo` | 3D VIEW → VANOS |
 | `Live` | 3D VIEW → VANOS |
-| `TDC` | 3D VIEW → VANOS |
 | `OPF Bank 1` | Petrol → Overview and 3D VIEW → OPF |
 | `OPF Bank 2` | Petrol → Overview and 3D VIEW → OPF |
 | `OPF regeneration requested` | KOMBI → Petrol notifications |
@@ -355,7 +362,7 @@ Keep the English key exactly as written, including spaces and punctuation. Some 
 | `OPF high particulate load` | KOMBI → Petrol notifications |
 | `OPF diagnostic fault` | KOMBI → Petrol notifications |
 | `Two OPFs installed (DME8FF_R)` | Settings → Various settings → Two OPFs installed (DME8FF_R) |
-| `OPF temperature` | Petrol → Overview and 3D VIEW → OPF |
+| `Internal OPF temperature` | Petrol → Overview and 3D VIEW → OPF |
 | `Idle` | Settings → Instrument cluster notification settings → Cluster Render status |
 | `Connected` | Settings → Instrument cluster notification settings → Cluster Render status |
 | `Disconnected` | Settings → Instrument cluster notification settings → Cluster Render status |
@@ -395,6 +402,15 @@ Keep the English key exactly as written, including spaces and punctuation. Some 
 | `EGR bypass` | Settings → Diagnostic readings |
 | `EGR outlet temperature` | Settings → Diagnostic readings |
 | `If you have troubles/errors scan the QR Code here` | Diagnostic readings → QR button |
+| `Regeneration status unavailable` | Petrol → Overview |
+| `Last valid reading` | Petrol → Overview |
+| `Check sensor` | Settings → Diagnostic readings |
+| `Check readings` | Settings → Diagnostic readings |
+| `Plain text QR` | Settings → Diagnostic readings |
+| `Copy via email draft` | Settings → Diagnostic readings |
+| `Next QR` | Settings → Diagnostic readings |
+| `Scan to open an email draft.` | Settings → Diagnostic readings |
+| `Select all and copy. Do not send.` | Settings → Diagnostic readings |
 | `Scan with your phone and copy the text.` | Overview / Settings → Diagnostic readings |
 | `Issues?` | Overview / Settings → Diagnostic readings |
 | `Control unit` | Overview / Settings → Diagnostic readings |

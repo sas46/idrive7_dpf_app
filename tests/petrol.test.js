@@ -65,12 +65,15 @@ function overviewGauge(){
     id7.slantBar=(cv,p,x,y,w,h,g)=>{if(g.zoneColor)bar=g;};
     render({substrate:610,inlet:805});
     assert.equal(bar.value,610);assert.equal(bar.zoneFrom,750);
-    assert.deepEqual(labels.slice(-8,-2),['Since active regeneration','--','Fuel','--','Average','--']);
+    assert(!labels.includes('Fuel')&&!labels.includes('Average')&&labels.includes('Regeneration status unavailable'));
     opts.showModel=false;
     render({substrate:610,filterTemp:500,inlet:805},true);
     assert.equal(bar.value,932);assert.equal(bar.zoneFrom,1382);
-    render({inlet:805});assert.equal(bar.value,805);assert(labels.includes('Before OPF'));
-    render({});assert.equal(bar.value,null);
+    render({inlet:805});assert.equal(bar.value,805);assert(labels.includes('OPF inlet sensor'));
+    bar=null;
+    render({});assert.equal(bar,null);assert(!labels.includes('Before OPF'));
+    render({filterTemp:500,before:701});assert(labels.includes('Internal OPF temperature'));
+    render({before:701,inlet:805});assert.equal(bar.value,701);
     opts.demo='on';render({});assert(labels.includes('384 km'));
     view.controls({mode:'ACTIVE_RUNNING'});render({});
     view.controls({mode:'ACTIVE_COMPLETED'});render({});
@@ -101,7 +104,13 @@ function readingReport(){
  assert(payload.includes(sheet.rows().slice(-1)[0].value));
  assert(!payload.includes('MGULOG'));
  sheet.press();r.reset();
- assert.equal(sheet.draw(r,theme).length,1);
+ const hits=sheet.draw(r,theme);assert.equal(hits.length,2);
+ hits[1].act();r.reset();assert(sheet.draw(r,theme).length>=2);
+ const draft=qr.pages(payload,true);
+ assert(draft[0].startsWith('mailto:?body='));
+ assert(decodeURIComponent(draft[0]).includes('B58'));
+ const big=qr.pages(Array(100).fill(payload).join('\n'),true);
+ assert(big.length>1&&big.every(p=>Buffer.byteLength(p)<1800));
  assert.equal(sheet.back(),null);
  r.reset();sheet.draw(r,theme)[1].act();
  r.reset();assert.equal(sheet.draw(r,theme)[0].act(),null);
@@ -130,3 +139,96 @@ function readingReport(){
  assert(!diagnostic.includes('434A')&&!diagnostic.includes('44D2'));
 }
 readingReport();
+
+async function opfReport(){
+ const {create,temperatureKey,maps}=require(app+'/petrol-dids');
+ const {report}=require(app+'/reading-report'),qr=require(app+'/reading-qr');
+ const settings={get:k=>({sparkLayout:'B58',demo:'off'})[k]};
+ for(const family of Object.keys(maps)){
+    const map=maps[family],data={};
+    for(const k of ['inlet','before','substrate','filterTemp']){
+        if(!map[k])continue;
+        data[k]=0;
+        assert.equal(temperatureKey(data),k);
+    }
+ }
+ for(const rate of [1,2,5,10]){
+    let now=0;
+    const reader=create({diag:{physical:async(addr,sid,q)=>{
+        const id=q[0]*256+q[1];
+        if(id===0xf150)return [98,...q,15,38,180];
+        if(id===0x54b6||id===0x54b7)return [127,34,49];
+        return [98,...q,30,52];
+    }}},()=>now,()=>false,()=>rate);
+    const keys=require(app+'/petrol').create(settings,()=>now).keys();
+    for(;now<60000;now+=1000){
+        if(now%(rate*1000)===0)await reader.poll(()=>true,keys);
+        assert.equal(temperatureKey(reader.snapshot()),'filterTemp');
+        if(now===rate*1000){
+            const raw=reader.snapshot().raw;
+            const rows=report({petrol:true,raw,settings});
+            assert.equal(rows.length,5);
+            const payload=qr.text(rows);
+            assert(payload.includes('54B6 Modeled OPF temperature - NRC 31'));
+            assert(payload.includes('54B7 Before OPF - NRC 31'));
+            assert(payload.includes('579B Internal OPF temperature RAW 62 57 9B 1E 34'));
+            assert(payload.includes('55C8 OPF inlet sensor RAW 62 55 C8 1E 34'));
+            assert(!payload.includes('62 54 44'));
+            qr.encode(rows);
+        }
+    }
+    assert.equal(temperatureKey(reader.snapshot()),undefined);
+ }
+ console.log('OPF temperature selection, B58 NRC 31, QR and rotating polling OK');
+}
+async function qualityChecks(){
+ const {create,temperatureKey}=require(app+'/petrol-dids');
+ const {report}=require(app+'/reading-report'),qr=require(app+'/reading-qr');
+ const settings={get:k=>({sparkLayout:'B58',demo:'off',rate:2})[k]};
+ let time=0,mode='ok',count=0,id=0xb4,ref=0,ab=true;
+ const reader=create({diag:{physical:async(addr,sid,q)=>{
+    const did=q[0]*256+q[1];
+    if(did===0xf150)return [98,...q,15,38,id];
+    if(did===0x55c8)return [98,...q,10,ab?171:172];
+    count++;
+    if(mode==='timeout')return null;
+    if(mode==='nrc')return [127,34,49];
+    return [98,...q,25,81+ref];
+ }}},()=>time,()=>false);
+ async function poll(t){
+    time=t;
+    await reader.poll(()=>true,['filterTemp','inlet']);
+    return reader.snapshot();
+ }
+ let d=await poll(0);
+ assert.equal(temperatureKey(d),'filterTemp');
+ ref++;await poll(2000);d=await poll(4000);
+ assert(d.suspectInlet);
+ assert(!temperatureKey({inlet:d.inlet,suspectInlet:true}));
+ assert(qr.text(report({settings,petrol:true,raw:d.raw})).includes('CHECK repeated'));
+ ab=false;mode='timeout';d=await poll(6000);
+ assert(!d.suspectInlet&&d.raw['579B'].held&&Number.isFinite(d.filterTemp));
+ assert.equal(d.raw['579B'].seconds,2);
+ const text=qr.text(report({settings,petrol:true,raw:d.raw}));
+ assert(text.includes('RAW 62 57 9B 19 52')&&text.includes('579B 3/1/0/0 held 2s'));
+ await poll(7000);assert.equal(count,4);
+ await poll(8000);await poll(12000);assert.equal(count,5);
+ await poll(13000);assert.equal(count,6);
+ time=19000;assert(!reader.snapshot().filterTemp);
+ mode='ok';d=await poll(23000);assert(Number.isFinite(d.filterTemp));
+ mode='nrc';d=await poll(25000);assert(!d.filterTemp);
+ await poll(55000);d=await poll(85000);
+ assert.equal(d.raw['579B'].refused,3);
+ const attempts=count;await poll(150000);assert.equal(count,attempts);
+ id=0xb8;mode='ok';d=await poll(211000);
+ assert.equal(d.raw['579B'].ok,1);
+ const view=require(app+'/petrol').create(settings,()=>time);
+ view.tick({inActual:110.9,inTarget:110.3,outActual:120,outTarget:119.2,targetUnit:'°CA'});
+ assert(Math.abs(view.widgetData().data.inDev-.6)<1e-6);
+ assert(Math.abs(view.widgetData().data.outDev-.8)<1e-6);
+ view.tick({inActual:110.9,inTarget:110.3,targetUnit:'°'});
+ assert.equal(view.widgetData().data.inDev,null);
+ console.log('Timeout retention and backoff, repeated inlet, NRC pause, DME change and VANOS units OK');
+}
+qualityChecks().catch(e=>{console.error(e);process.exitCode=1;});
+opfReport().catch(e=>{console.error(e);process.exitCode=1;});

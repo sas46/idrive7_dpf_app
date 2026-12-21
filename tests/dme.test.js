@@ -56,11 +56,11 @@ async function run(){
  assert.deepEqual(seen,[[18,34,0xf150]]);
  now+=61000;seen=[];id=0x0f26b4;
  await r.poll(()=>true,['regen']);assert.deepEqual(seen.map(q=>q[2]),[0xf150]);
- const home=['regen','soot','dp','substrate','filterTemp','inlet'];
+ const home=['regen','soot','dp','filterTemp','substrate','before','inlet'];
  seen=[];await r.poll(()=>true,home,1);
  assert.deepEqual(seen.map(q=>q[2]).sort(),[0x5445,0x5586,0x579e].sort());
  seen=[];await r.poll(()=>true,home,0);
- assert.deepEqual(seen.map(q=>q[2]).sort(),[0x5444,0x54b6,0x57cc].sort());
+ assert.deepEqual(seen.map(q=>q[2]).sort(),[0x5444,0x579b,0x57cc].sort());
  now+=61000;seen=[];id=0x0f28e0;
  await r.poll(()=>true,['regen']);
  assert.deepEqual(seen.map(q=>q[2]),[0xf150,0xe854]);

@@ -1,5 +1,6 @@
 'use strict';
 // ISTA T_GRTB.ZUORDNUNGSTABELLEUDS, ADR_INDEX 12. See PETROL_DME_MAPPING.md.
+const quality=require('./petrol-quality');
 const indexes={
  DME_BX8:'1D20 1D22 1D24 1D26',
  DME8FF_R:'2422 2424 2426 2427 2428 2429 242A 242C 242E 2460 25A0 25A2 26B4 26B8 26BC 26E0 26E4 26E8 2930',
@@ -44,9 +45,14 @@ function decode(spec,b){
  if((spec.unit==='ms'||spec.unit==='km')&&v<0)return null;
  return v*spec.scale+spec.offset;
 }
-function create(link,now,two){
+// Allow a full rotation of four requests per round plus one scheduling interval.
+function lifetime(rate,count){
+ return Math.max(15000,(Math.ceil(count/4)+1)*rate*1000);
+}
+function create(link,now,two,rate=()=>2){
  let family,expires=0,cursor=0,variant,dual=false;
  const cache=new Map(),raw={};
+ let rotation=0;
  function clear(){cache.clear();for(const id of Object.keys(raw))delete raw[id];}
  async function read(key,spec,active,bank){
     const id=spec.id,hi=id>>8,lo=id&255;
@@ -57,7 +63,14 @@ function create(link,now,two){
     }catch(_){b=null;}
     if(!active())return null;
     const value=decode(spec,b);
-    raw[id.toString(16).toUpperCase()]={key,bank,value,unit:spec.unit,bytes:b?(Buffer.from(b).toString('hex').toUpperCase().match(/../g)||[]).join(' ')||'--':'--'};
+    const hex=id.toString(16).toUpperCase(),prev=raw[hex],time=now();
+    const ttl=key==='regen'?15000:lifetime(rate(),rotation);
+    const bytes=b?(Buffer.from(b).toString('hex').toUpperCase().match(/../g)||[]).join(' ')||'--':'--';
+    const result=raw[hex]=quality.attempt(prev,{key,bank,value,unit:spec.unit,bytes},time,ttl);
+    if(id===0x55c8){
+        const ref=[raw['579B'],raw.EE2D,raw['54B6']].find(r=>r&&r.value!=null&&time-r.last.time<r.last.ttl);
+        quality.observeInlet(result,prev,ref&&ref.value);
+    }
     // E854 support bit 6 is independent of the status and type bits.
     let mean=null;
     if(id===0xe854&&b&&b.length===10&&b[0]===98&&b[1]===hi&&b[2]===lo&&
@@ -65,7 +78,10 @@ function create(link,now,two){
         const km=b[8]*256+b[9];
         if(km!==65535)mean=km;
     }
-    if(spec!==idSpec)cache.set(id,{key,value,mean,bank,t:now(),retry:value==null?now()+30000:0});
+    if(spec!==idSpec){
+        const use=result.held?result.last:{value,time,ttl};
+        cache.set(id,{key,value:use.value,mean,bank,t:use.time,ttl:use.ttl,retry:result.retry,suspect:result.suspect});
+    }
     return value;
  }
  async function poll(active,keys,widgetBank){
@@ -90,14 +106,17 @@ function create(link,now,two){
             const spec=selected && perBank?second[k]:map[k];
             if(!spec)continue;
             // Request only the displayed temperature, falling back after a failed read.
-            if((k==='inlet'||k==='filterTemp') && list.some(([,s])=>s===map.substrate||s===map.filterTemp||s===second.filterTemp))continue;
-            if((k==='substrate'||k==='filterTemp') && cache.has(spec.id) && cache.get(spec.id).retry>now())continue;
+            if(temperatures.includes(k)){
+                if(list.some(([name])=>temperatures.includes(name)))continue;
+                if(cache.has(spec.id)&&cache.get(spec.id).retry>now())continue;
+            }
             list.push([k,spec,perBank?selected:0]);
             continue;
         }
         if(map[k])list.push([k,map[k],0]);
         if(dual&&second[k])list.push([k,second[k],1]);
     }
+    rotation=list.length;
     for(let i=0,n=0;i<list.length&&n<4&&active();i++){
         const [key,spec,bank]=list[cursor++%list.length],prev=cache.get(spec.id);
         if(prev&&prev.retry>now())continue;
@@ -106,14 +125,16 @@ function create(link,now,two){
     }
  }
  function snapshot(full=true){
-    const d=full?{raw:{...raw}}:{},banks=[{},{}];
+    const d=full?{raw:{}}:{},banks=[{},{}];
+    if(full)for(const id of Object.keys(raw))d.raw[id]=quality.age(raw[id],now());
     if(now()>=expires||!family)return d;
     const map=maps[family];
     if(map.inTarget)d.targetUnit=map.inTarget.unit;
     for(const r of cache.values()){
-        if(now()-r.t>=15000||dual&&measured[r.key])continue;
+        if(now()-r.t>=r.ttl||dual&&measured[r.key])continue;
         if(r.mean!=null)d.avgInterval=r.mean;
         if(r.value==null)continue;
+        if(r.suspect)banks[r.bank].suspectInlet=true;
         if(r.key==='regen'){
             if(r.value==='NORMAL')d.normal=true;else d[r.value]=true;
             d.opfTimestamp=r.t;
@@ -125,4 +146,6 @@ function create(link,now,two){
  }
  return {poll,snapshot};
 }
-module.exports={create,decode,maps,second,families};
+const temperatures=['filterTemp','substrate','before','inlet'];
+function temperatureKey(d){return temperatures.find(k=>Number.isFinite(d[k])&&!(k==='inlet'&&d.suspectInlet));}
+module.exports={create,decode,maps,second,families,temperatures,temperatureKey,lifetime};

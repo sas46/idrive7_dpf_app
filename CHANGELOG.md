@@ -1,3 +1,12 @@
+## 0.2.8 — OPF readings and Assisted Driving View
+
+- Added experimental iDrive 7 KOMBI routing for visible Assisted Driving View, a timed panel card, a live positioning test and saved X/Y coordinates.
+- Adjusted petrol reading expiry to the polling interval and rotation. Added progressive retry delays for missing replies and session suspension after three consecutive NRC 31 replies.
+- Unified OPF temperature selection per bank, flagged repeated 55C8 readings for review when the reference changes and hid unavailable filter labels.
+- Added VANOS deviations for comparable angles. Removed valve overlap values, the timing diagram and its setting.
+- Expanded petrol reports with response counters and selected last valid replies. Added numbered QR parts and an optional email draft for copying reports on compatible phones.
+- Updated Italian and Simplified Chinese translations.
+
 ## 0.2.7 — QR diagnostic reports
 
 - Added a QR button to Diagnostic readings for both diesel and petrol. Scan the large code to copy a plain-text report with the app version, engine profile, available ECU identification and every failed reading, including off-screen rows.

@@ -12,6 +12,8 @@ Monitoring was developed on a BMW X5 G05 25d with iDrive 7. The regeneration req
 
 **Compatibility** — Thanks to [Giuseppe Salatino's ID8 work](https://github.com/giuseppesalatino-boop/mgu-apps-id8), the same package is expected to work on ID7 and ID8. I have no access to an ID8 vehicle to test compatibility. The wide layout was checked in the emulator. Store installation and operation on ID8 hardware remain unverified.
 
+**New in v0.2.8** — [Assisted Driving View notifications](#assisted-driving-view-on-idrive-7), improved OPF temperature selection and more detailed diagnostic QR reports. [Release notes](RELEASE_NOTES.md)
+
 ## Screenshots
 
 ### Diesel · DPF, glow plugs and EGR
@@ -44,13 +46,13 @@ On diesel, choose **DPF**, **EGR** or **Glow plugs** above the readings. Disable
 
 ## Reporting missing readings
 
-Since **v0.2.7**, you can share a complete diagnostic report as plain text using a single QR code.
+You can share a diagnostic report as plain text using a QR code. Long reports are split into numbered parts.
 
 1. Open the page with the missing value and let it run for a few polling cycles. The app requests different signals on different pages.
 2. In full-screen mode, choose **Overview → Issues?** or **Settings → Diagnostic readings**. Both diesel and petrol profiles use the same report.
 3. When parked, select the QR icon above the list. Scan the large code with your phone and copy the plain text into a private message or GitHub issue. Mention the page where the problem appeared.
 
-The QR includes the app version, engine profile, controller identification and all entries, including rows below the screen. It contains no VIN or raw log. Nothing is sent automatically. **Back** returns to the same scroll position. The separate **QR log** tool uses a different format.
+The QR includes the app version, engine profile, controller identification and all entries, including rows below the screen. Petrol reports also include the last successful raw UDS replies for OPF internal, modeled and inlet temperatures. These replies are diagnostic samples and can predate the current display. The report contains no VIN or full log. Petrol reports include per-ID counts of successful readings, missing replies, NRC 31 and other errors. If your scanner searches for plain text, choose **Copy via email draft** and scan again. With a compatible scanner and mail app, select all and copy the body of the blank-recipient draft. Discard it without sending. Mail apps may sync drafts. Use the plain text option to avoid the mail app. Nothing is sent automatically. **Back** returns to the same scroll position. The separate **QR log** tool uses a different format.
 
 The header shows the engine profile, any manually selected layout, and the controller family and F150 index when known. The layout is a user preference. Each failed reading shows its UDS identifier or OBD PID and the reason, including the negative response code (NRC) when available.
 
@@ -64,11 +66,11 @@ Open **Settings → Various settings → Engine profile → Petrol**. Choose **I
 
 Choose **Demo data → Always** for simulated OPF readings. Return to **Never** for vehicle readings. On petrol, Auto never substitutes demo values. The PC emulator adds separate diesel and petrol controls. The number of exhaust filters is independent of the number of cylinder banks.
 
-**New in v0.2.6** — Depending on the controller, Overview can show adapted total OPF mass in grams, distance since the last successful regeneration and the mean regeneration interval. Total mass includes ash and differs from soot mass. The app only shows a load percentage if one is available. The temperature label distinguishes a modeled value from an internal filter reading or an inlet reading.
+**New in v0.2.6** — Depending on the controller, Overview can show adapted total OPF mass in grams, distance since the last successful regeneration and the mean regeneration interval. Total mass includes ash and differs from soot mass. The app only shows a load percentage if one is available. Overview and 3D View use the first available temperature for each filter in this order — internal, modeled (if enabled), then upstream. A timeout may leave a previous value visible until its original expiry. Repeated NRC 31 pauses that ID for the reader session. A repeated 55C8 response of 0A AB while the reference temperature changes is flagged for review. Missing readings disappear from the filter drawing. The diagnostic list retains failed requests.
 
 In Live Data, press the group heading above the right column to cycle through OPF, Combustion, VANOS, Air / Turbo and Ignition. The cylinder table appears only with per-cylinder data. **Various settings → Live data: show raw replies** displays the latest OBD and UDS responses. Press the top-left group button to switch tables.
 
-**Live petrol diagnostics** use F150 to select a read-only OPF and VANOS map on supported DMEs. Confirm two physical filters before enabling **Two OPFs installed (DME8FF_R)**. The engine layout alone does not determine the exhaust layout. E854 can report active or passive regeneration on supported variants. No inferred percentage, service regeneration, completion or overlap. Unsupported readings stay unavailable. Tested with simulated replies only. [Diagnostic coverage and evidence](PETROL_DME_MAPPING.md).
+**Live petrol diagnostics** use F150 to select a read-only OPF and VANOS map on supported DMEs. Confirm two physical filters before enabling **Two OPFs installed (DME8FF_R)**. The engine layout alone does not determine the exhaust layout. E854 can report active or passive regeneration on supported variants. VANOS deviations are actual minus target when both readings are available in crank degrees. No inferred percentage, service regeneration or completion. Unsupported readings stay unavailable. Tested with simulated replies only. [Diagnostic coverage and evidence](PETROL_DME_MAPPING.md).
 
 ## iDrive 7 Home widgets
 
@@ -97,6 +99,12 @@ A visible Home widget adds the readings it displays. Only the large widget needs
 2. If the service is missing and MGU Store offers the official tool from `robertnisipeanu/idrive-apps`, select **Install Cluster Render**. Check the version and choose **Confirm installation** or **Cancel**. The app asks [MGU Store](https://github.com/robertnisipeanu/mgu-store/blob/main/native/mgu-updater/README.md#the-socket) to install the tool once. It never reboots the unit.
 3. Follow restart instructions in MGU Store if prompted. Select **Check again**. **Ready** means the service replied. Enable notifications and use **Show test notification (ON / OFF)** to check the instrument cluster.
 4. If the option is missing, the installation fails or the service stays unavailable, check the package and connectivity directly in MGU Store. DPF monitoring works without this tool.
+
+### Assisted Driving View on iDrive 7
+
+While an alert is active, the app reads [Cluster Render status](https://github.com/robertnisipeanu/idrive-apps/blob/main/native/cluster-render/PROTOCOL.md) every 750 ms. It uses the 1920 × 720 panel (0x203) only while enabled slot 0x111 reports the visible BMW Assisted Driving View scene 0x01000360. An absent, parked or unconfirmed scene leaves alerts on the map (0x100). When ADV ends, any ongoing map notification resumes its usual mode. The full panel card times out after **Notification duration** even in persistent modes. The panel can temporarily hide the BC widget.
+
+While parked, open **Settings → Instrument cluster notification settings → Position with Assisted Driving View**. With notifications enabled and ADV visible, select **Test ON/OFF** to preview a timed card. Use the arrows or tilt the controller, switch between 10 px and 1 px steps, and record the displayed X/Y coordinates of the top-left corner. Changes are saved locally. Reset restores X 1404, Y 140. Closing this menu stops the preview. Initial coordinates and automatic switching still need vehicle validation.
 
 ## 3D VIEW
 

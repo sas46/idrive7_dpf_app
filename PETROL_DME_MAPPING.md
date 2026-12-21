@@ -35,6 +35,12 @@ The existing CDS engine coolant signal is used when fresh and no PID value is av
 
 The local ISTA Ecu/T_GRTB.prg table ZUORDNUNGSTABELLEUDS maps address 12 and F150 to the following families. Sources are the matching PRGs, SG_FUNKTIONEN and linked RES tables (DID_FUNKTIONEN for DME9X2). The original entries follow the offline definitions. Additional sources and exceptions are listed below. All rows remain vehicle unverified.
 
+### Reading quality in 0.2.8
+
+The first choice is internal temperature, followed by enabled modeled temperature, then upstream readings. Three successful 55C8 samples of 0A AB with a changing fresh internal or modeled reference trigger a review flag. This is a display heuristic, never a sensor fault determination. The original bytes remain in diagnostics. VANOS deviations are actual minus target only for matching °CA units and current replies.
+
+Missing replies use retry delays of 2, 5, 10 and then 30 seconds. A previously valid sample keeps its original expiry. RPM and regeneration status are never held on a failed request. Three consecutive NRC 31 responses suspend that identifier until reader reset or DME change. Counters live in memory only.
+
 ### Follow-up audit
 
 The public EdiabasX catalogs for [DME8FF_R](https://emdzej.github.io/ediabasx-docs-sgbd/sgbd/dme8ff_r/) and [DME_BX8](https://emdzej.github.io/ediabasx-docs-sgbd/sgbd/dme_bx8/) confirm 579B as internal filter temperature and 5889 as group 1 lambda. On DME8FF_R, 5448/5449 report adapted total mass in grams. Keep load percentage separate. 54B6 comes from the newer local definitions and is absent from the public revision. A zero inlet reading alone cannot identify a faulty sensor.
@@ -184,8 +190,7 @@ For every entry below, ECU family = petrol DME, **unsupported** on all variants.
 | cut, heating | Fuel cut-off and catalyst heating flags |
 | cylinders[1…8].timing, knock, misfire, rough | Cylinder timing and knock correction (°), misfire count and native roughness units |
 | dwell, railTarget | Coil charging duration (ms), target rail pressure (bar) |
-| inDev, outDev | VANOS deviations (°) |
-| overlap, internal, residual | Overlap (°), internal EGR and residual gas (%) |
+| internal, residual | Internal EGR and residual gas (%) |
 | boost, boostTarget, wastegate | Relative boost and target (kPa), wastegate position (%) |
 
 No approved passive thresholds are bundled. Cut-off, temperature, timing and warm-up alone cannot confirm regeneration. Load is independent of grams. No active distance prediction. Demonstration history is volatile and bank-specific. No production OPF history is written without verified events and vehicle identity. Trend comparison in the demo uses a ±5% flow window, not a calibration.

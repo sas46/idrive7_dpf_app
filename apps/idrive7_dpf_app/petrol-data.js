@@ -1,5 +1,6 @@
 'use strict';
 // Standard OBD service 01. Require PID support before querying individual readings.
+const quality=require('./petrol-quality');
 const fields={
  rpm:['0C',2,.25,0,'rpm'], engineLoad:['04',1,100/255,0,'%'], coolant:['05',1,1,-40,'°C'],
  timing:['0E',1,.5,-64,'°BTDC'], pressure:['0B',1,1,0,'kPa'], intake:['0F',1,1,-40,'°C'],
@@ -7,8 +8,9 @@ const fields={
  rail:['23',2,.1,0,'bar'],lambda:['24',2,1/32768,0,'λ'], target:['44',2,1/32768,0,'λ'],
  oil:['5C',1,1,-40,'°C'],cat:['3C',2,.1,-40,'°C']
 };
-function create(link,now,two=()=>false) {
- const dme=require('./petrol-dids').create(link,now,two);
+function create(link,now,two=()=>false,rate=()=>2) {
+ const {create,lifetime}=require('./petrol-dids');
+ const dme=create(link,now,two,rate);
  const {DidReader}=require('./kit/dids');
  const allowed=new Set([0,32,64,0x34,...Object.keys(fields).map(k=>parseInt(fields[k][0],16))]);
  const reader=new DidReader({physical:(ecu,sid,data,ms,match)=>{
@@ -16,14 +18,15 @@ function create(link,now,two=()=>false) {
     return link.diag.physical(ecu,sid,data,ms,match,{maxRetries:0});
  }},{ecu:18});
  const values={},raw={},masks={},retry={};
- let cursor=0;
+ let cursor=0,rotation=0;
+ const kTTL=key=>key==='rpm'?15000:lifetime(rate(),rotation);
  async function read(key,spec){
     const [obd,bytes,factor,offset,unit]=spec;
     const c={obd,bytes,factor,offset,timeoutMs:1000};
     let v=await reader.read(c);
     const r=reader.raws[reader.key(c)];
     if(!r.bytes||r.bytes.split(' ').length!==(obd==='24'||obd==='34'?6:bytes+2))v=null;
-    raw[obd]={bytes:r.bytes||r.why,value:v,unit,key};
+    raw[obd]=quality.attempt(raw[obd],{bytes:r.bytes||'--',value:v,unit,key},now(),kTTL(key));
     return v;
  }
  async function poll(active,keys,bank){
@@ -33,6 +36,7 @@ function create(link,now,two=()=>false) {
     // Avoid a redundant OBD sensor request while the BMW reading is fresh.
     const useDmeLambda=keys.includes('lambda')&&Number.isFinite(dme.snapshot(false).lambda);
     const wanted=['rpm',...keys.filter(k=>fields[k]&&k!=='rpm'&&!(k==='lambda'&&useDmeLambda))];
+    rotation=wanted.length-1;
     for(const k of ['rpm',...wanted.slice(1).map((_,i)=>wanted[1+(i+cursor)%(wanted.length-1)]).slice(0,4)]){
         let spec=fields[k];
         let id=parseInt(spec[0],16);
@@ -42,7 +46,7 @@ function create(link,now,two=()=>false) {
             if(masks[b]==null){
                 if(now()<retry[b])break;
                 masks[b]=await read('support',[b.toString(16).padStart(2,'0'),4,1,0,'']);
-                if(masks[b]==null){retry[b]=now()+30000;return;}
+                if(masks[b]==null){retry[b]=raw[b.toString(16).padStart(2,'0')].retry;return;}
             }
         }
         if(!active())return;
@@ -54,17 +58,18 @@ function create(link,now,two=()=>false) {
         if(!(masks[base] & (1<<(32-id+base)))||now()<retry[k])continue;
         const value=await read(k,spec);
         if(!active())return;
-        values[k]={value,time:now()};
+        const result=raw[spec[0]];
+        if(!result.held)values[k]={value,time:now(),ttl:kTTL(k)};
         if(k==='rpm'&&value==null){for(const key of Object.keys(values))delete values[key];}
-        if(value==null){retry[k]=now()+30000;break;}
+        if(value==null){retry[k]=result.retry;break;}
     }
     cursor+=4;
  }
  function snapshot(full=true){
     const d=dme.snapshot(full);
     if(!full)return d;
-    Object.assign(d.raw,raw);
-    for(const k of Object.keys(values))if(d[k]==null&&now()-values[k].time<15000)d[k]=values[k].value;
+    for(const id of Object.keys(raw))d.raw[id]=quality.age(raw[id],now());
+    for(const k of Object.keys(values))if(d[k]==null&&now()-values[k].time<values[k].ttl)d[k]=values[k].value;
     return d;
  }
  return {poll,snapshot};

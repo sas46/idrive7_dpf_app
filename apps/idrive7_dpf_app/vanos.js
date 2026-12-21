@@ -120,22 +120,6 @@ function gases(cv,X,Y,m,cut,clock,flow){
     for(let j=10;j;j--)cv.circle(X+384,Y+274+r,r*j/10,withAlpha(j>6?'#ff7810':'#fff79a',.19*(508-m.a)/152));
  }
 }
-function graph(cv,P,c,m){
- const x=32,y=428,w=210;
- const px=a=>x+(a+360)*w/720;
- cv.line(x,y,x+w,y,1,P.dim);
- cv.line(px(0),y-89,px(0),y+9,1,P.dim);
- if(m.overlap)cv.fillRect(px(c.open),y-85,m.overlap*w/720,85,[241,184,70,80]);
- for(const key of ['intake','exhaust']){
-    const pts=[];
-    for(let a=-360;a<=360;a+=6)pts.push([px(a),y-8*cycle(a,c)[key]]);
-    cv.polyline(pts,2,key==='intake'?blue:orange);
- }
- const cur=px(m.a>360?m.a-720:m.a);
- cv.line(cur,y-90,cur,y+7,2,P.text);
- cv.text('TDC',px(0),y+28,17,P.text,{align:'center'});
- cv.text(Math.round(m.a)+' °CA',x,493,21,P.text);
-}
 function create(){
  let angle=0,last=null,c,clock=0;
  return function draw(cv,P,d,settings,opts,time,demo){
@@ -170,21 +154,20 @@ function create(){
         cv.text(c.lift.toFixed(1)+' mm',32,315,22,blue);
     }
     if(run)gases(cv,X,0,m,d.cut,clock,settings.get('showGas')!==false);
-    if(demo&&settings.get('showTiming')!==false)graph(cv,P,c,m);
     const x=X+792,w=cv.w-x-32;
     const text=(s,y,n=21,col=P.text)=>cv.text(s,x,y,n,col);
-    text(d.lost?'Flow direction unknown':demo?m.status:d.rpm===0?'Engine stopped':'Flow direction unknown',42,27,P.warn);
+    text(demo?m.status:d.rpm===0?'Engine stopped':'VANOS',42,27,demo?P.warn:P.text);
     const rows=[
       ['Intake VANOS actual',demo?c.open:d.inActual,'°CA'],['Intake VANOS target',demo?target.open:d.inTarget,d.targetUnit||'°CA'],
+      ['Intake deviation',demo?c.open-target.open:d.inDev,'°CA'],
       ['Exhaust VANOS actual',demo?c.close:d.outActual,'°CA'],['Exhaust VANOS target',demo?target.close:d.outTarget,d.targetUnit||'°CA'],
-      ['Intake valve lift',demo?c.lift:d.lift,'mm'],['Valve overlap',demo?m.overlap:null,'°CA'],
-      ['Internal EGR',d.internal,'%'],['Residual gas mass',d.residualMass,'mg/cycle'],
+      ['Exhaust deviation',demo?c.close-target.close:d.outDev,'°CA'],
+      ['Intake valve lift',demo?c.lift:d.lift,'mm'],
       ['Intake pressure (abs)',Number.isFinite(d.pressure)?d.pressure*10:null,'mbar'],
-      ['Exhaust manifold (abs)',Number.isFinite(d.exhaust)?d.exhaust*10:null,'mbar'],
       ['Engine speed',d.rpm,'rpm'],['Engine load',d.engineLoad,'%']];
-    rows.forEach(([label,v,u],i)=>{
-        text(label,83+i*33,20,i<2?blue:i<4?orange:P.dim);
-        cv.text(Number.isFinite(v)?Number(v.toFixed(1))+' '+u:'--',x+w,83+i*33,21,P.text,{align:'right'});
+    rows.filter(([label,v])=>Number.isFinite(v)).forEach(([label,v,u],i)=>{
+        text(label,83+i*39,20,label.startsWith('Intake V')||label==='Intake deviation'?blue:label.startsWith('Exhaust')?orange:P.dim);
+        cv.text(Number.isFinite(v)?Number(v.toFixed(1))+' '+u:'--',x+w,83+i*39,21,P.text,{align:'right'});
     });
     text(demo?'Educational demo':'Live',504,19,P.dim);
     return run;

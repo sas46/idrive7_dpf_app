@@ -194,15 +194,16 @@ mgu.run({
                         link.ready && link.available && (!page || (foreground && petrolPageVisible)) &&
                         (!size || homeSize()>=size);
                     if(active()){
-                        if(!petrolReader)petrolReader=require('./petrol-data').create(link,mono,()=>settings.get('dualOpf')===true);
+                        if(!petrolReader)petrolReader=require('./petrol-data').create(link,mono,()=>settings.get('dualOpf')===true,()=>settings.get('rate')||2);
                         offline=0;
                         const keys=page ? petrolView().keys() : ['regen'];
                         if(size){
                             keys.push('regen','load','distance');
                             if(settings.get('widgetOpf')!=='load')keys.push('soot');
                             if(size===2)keys.push('dp');
+                            keys.push('filterTemp');
                             if(settings.get('showModel')!==false)keys.push('substrate');
-                            keys.push('filterTemp','inlet');
+                            keys.push('before','inlet');
                         }
                         const bank=!page && size ? petrolView().widgetBank() : null;
                         await petrolReader.poll(active,Array.from(new Set(keys)),bank);
@@ -806,10 +807,10 @@ mgu.run({
                 if (!enabled()) return {petrol:petrol(),unit:tU(),du:distanceUnit()};
                 if (petrol()) {
                     const { data:d, bank } = petrolView().widgetData();
-                    const temp = [d.substrate,d.filterTemp,d.inlet].find(Number.isFinite);
+                    const temp = d[require('./petrol-dids').temperatureKey(d)];
                     const status = d.status === 'PASSIVE_CONDITIONS' && !settings.get('passiveIndicator') ? null : d.status;
                     return { petrol:true, bank, demo:settings.get('demo')==='on', status,
-                        soot:d.soot, choice:settings.get("widgetOpf"), load:d.load, dp:d.dp, heat:Number.isFinite(d.substrate)?d.substrate:d.filterTemp,
+                        soot:d.soot, choice:settings.get("widgetOpf"), load:d.load, dp:d.dp, heat:Number.isFinite(d.filterTemp)?d.filterTemp:d.substrate,
                         temp:T(temp), unit:tU(), distance:distance(d.distance), du:distanceUnit() };
                 }
                 const d = snap;
@@ -894,6 +895,7 @@ mgu.run({
             return require('./reading-report').open({
                 settings, petrol:petrol(), demo:settings.get('demo')==='on', previewFailures:()=>previewFailures,
                 raw:petrolReader ? petrolReader.snapshot().raw : {},
+                previewOpf:ctx.dpfPreview&&petrol()&&settings.get('demo')==='on'?petrolView().previewOpf():null,
                 rd, cfg, names:NAMES, egr:egr.signals, glow:require('./glow-data').signals,
                 variant:fail.variant?null:live.variant
             });
@@ -908,6 +910,8 @@ mgu.run({
             cv.target(x,y,w,48,()=>{display.openSheet(diagnosticReadings());},'issues');
         }
         settings.onChange((key, on) => { if (key === 'clusterEnabled' && on) installer.refresh(); });
+        ctx.settingsRow(require('./cluster-adv').row(installer.group,settings,cluster));
+        settings.onChange((key,on)=>{if(key==='clusterEnabled'&&!on)cluster.close();});
         ctx.settingsRow({group:installer.group,first:true,label:'Cluster Render status',value:()=>cluster.status()});
         function pages() {
             const tabs = PAGES.slice();

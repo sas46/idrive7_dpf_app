@@ -127,7 +127,7 @@ function listSheet(settings, title, opts) {
             if (!out.some((e) => e.group === s.group)) out.push({ group: s.group, items: [] });
         });
         extra().forEach(x => {
-            if (group && group === x.group) out.splice(x.first ? 0 : 1, 0, { extra: x });
+            if (group && group === x.group) out.splice(x.last ? out.length : x.first ? 0 : 1, 0, { extra: x });
             else if (!group && !x.group) out.push({ extra: x });
         });
         return out;
@@ -153,7 +153,7 @@ function listSheet(settings, title, opts) {
             // (a child that fails to draw is dropped, and the error goes to display.js's log: the settings come
             // back on the next frame rather than a blank sheet)
             if (this.child) {
-                try { return (this.child.draw(r, t) || []).map((q) => Object.assign({}, q, { act: () => this.fromChild(q.act && q.act()) })); } catch (e) { this.child = null; throw e; }
+                try { return (this.child.draw(r, t) || []).map((q) => Object.assign({}, q, { act: () => this.fromChild(q.act && q.act()) })); } catch (e) { if(this.child.onClose)this.child.onClose(); this.child = null; throw e; }
             }
             r.clear(t.bg);
             const rows = this.rows();

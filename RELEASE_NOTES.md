@@ -1,14 +1,17 @@
-# DPF/OPF Monitor v0.2.7 — QR Diagnostic Reports
+# DPF/OPF Monitor v0.2.8 — OPF Readings & Assisted Driving View
 
-You can now share a complete diesel or petrol diagnostic report as plain text, including entries below the visible list.
+### KOMBI notifications on iDrive 7
+- With a compatible Cluster Render, notifications move to a timed card on the right when Assisted Driving View is visible. Ongoing alerts return to the map when it closes.
+- While parked, open **Settings → Instrument cluster notification settings → Position with Assisted Driving View**. Use **Test ON/OFF**, the arrows or the iDrive controller to adjust X/Y in 1 or 10 px steps.
 
-### How to report a missing reading
+**Experimental:** Automatic switching has been tested with a simulated renderer. The card may briefly cover the BC widget. Its initial position still needs in-car validation.
 
-1. Open the affected page and wait a few polling cycles.
-2. While parked, open **Overview → Issues?** or **Settings → Diagnostic readings**.
-3. Select the QR icon, then scan the large code with your phone.
-4. Copy the text into a private message or GitHub issue. Please mention which page showed the problem.
+### Petrol monitoring
+- OPF views prioritize internal filter temperature and identify the source of alternative readings. Unsupported fields are hidden.
+- A brief timeout can retain the last valid reading until it expires. Three consecutive NRC 31 replies pause that identifier for the session.
+- VANOS now shows actual minus target deviations when units match. Removed the valve overlap readout and diagram.
 
-The report includes the app version, engine profile, available ECU identification and failed UDS or OBD requests with their error reasons. It excludes the VIN and raw logs. Nothing is sent automatically.
-
-This update improves reporting. Diagnostic polling and KOMBI notifications are unchanged.
+### Diagnostic reports
+- Petrol QR reports include per-identifier response counts and raw OPF temperature samples.
+- If scanning opens a search, select **Copy via email draft** and scan again. Copy the text from the draft and discard it without sending.
+- Updated Italian and Simplified Chinese translations.

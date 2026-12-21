@@ -31,3 +31,66 @@ for(const status of ['ACTIVE_REQUESTED','ACTIVE_RUNNING','ACTIVE_COMPLETED','ACT
 n.updatePetrol('UNKNOWN',now);assert.strictEqual(n.cr,null);
 opts.clusterMode='temporary';now+=7000;n.updatePetrol('FAULT',now);now+=1200;n.updatePetrol('FAULT',now);assert.strictEqual(n.cr,null);
 opts.activeOPF=false;n.updatePetrol('ACTIVE_RUNNING',now);now+=1100;n.updatePetrol('ACTIVE_RUNNING',now);assert.strictEqual(n.cr,null);
+
+// ADV routing requires the active scene, not just an enabled 0x111 slot.
+const root=path.resolve(process.argv[2]),adv=require(root+'/cluster-adv');
+const yes='target map: slot 0x100\nslot 0x111 status 2: 0x999 class 0 map 3, 0x1000360 class 0 map 1\n';
+const no='slot 0x111 status 1: 0x01000360 class 1 map 3\n';
+assert(adv.active(yes)&&adv.active('slot 0x111 status 1: 0x01000360 class 5 map 2'));
+for(const line of [no,'',yes.replace('status 2','status 0'),yes.replace('1000360','1000310'),
+    yes.replace('slot 0x111','slot 0x1110'),yes.replace('map 1','map 10')])assert(!adv.active(line));
+class Renderer extends E {
+    constructor(){super();this.backend='id7';this.targets='map:1088x480,panel:1920x720,hud:800x480';this.images=[];this.queries=0;}
+    connect(){this.ready=true;this.emit('ready');}
+    close(){this.ready=false;this.current=null;}
+    status(){this.queries++;}
+    drop(id){assert.equal(id,this.current.id);this.current=null;}
+    image(o){assert(!this.current);this.current={id:this.images.length+1,...o};this.images.push(this.current);return this.current.id;}
+    set(id,p){assert.equal(id,this.current.id);Object.assign(this.current,p);}
+    pixels(id,rect,data){assert.equal(data.length,this.current.w*this.current.h*4);assert.equal(data[(this.current.w*45+40)*4+3],220);return true;}
+}
+const prefs={...opts,activeOPF:true,clusterMode:'icon',clusterDuration:5};
+const settings={get:k=>prefs[k],set:(k,v)=>prefs[k]=v};
+let mock;
+const ctrl=new Notifications(settings,{},()=>now,()=>mock=new Renderer());
+function status(line){ctrl.probe(mock);mock.emit('status',line);}
+try{
+    ctrl.update(6,true,false);
+    assert(!mock.current);assert.equal(mock.queries,1);status(no);assert.equal(mock.current.target,'map');
+    now+=6000;ctrl.update(6,true,false);assert.equal(mock.current.w,80);
+    status(yes);assert.equal(mock.current.target,'panel');assert(!mock.current.exclusive&&!mock.current.contend);
+    assert.equal(mock.current.w,352);assert.equal(mock.current.h,400);
+    now+=2000;status(no);assert.equal(mock.current.target,'map');assert.equal(mock.current.w,80);
+    status(yes);now+=3001;ctrl.update(6,true,false);assert(!mock.current);
+    status(yes);assert(!mock.current);status(no);assert.equal(mock.current.target,'map');
+    ctrl.update(4,true,false);status(yes);assert.equal(mock.current.target,'panel');
+    ctrl.probe(mock);now+=1501;ctrl.probe(mock);assert.equal(mock.current.target,'map');
+    mock.emit('status',yes);assert.equal(mock.current.target,'map'); // stale reply
+    status(yes);assert.equal(mock.current.target,'panel');
+    mock.ready=false;mock.emit('disconnected');assert(!mock.current);
+    mock.connect();assert(!mock.current);status(no);assert.equal(mock.current.target,'map');
+    ctrl.update(null,false,false);assert(!ctrl.cr);
+    const group='Instrument cluster notification settings';
+    const extra=adv.row(group,settings,ctrl);
+    settings.schema=require(root+'/kit/app-spec.json').settings.filter(s=>s.group===group);
+    const menu=require(root+'/kit/sheet').listSheet(settings,null,{extra:()=>[extra]});
+    settings.display=()=>'';menu.group=group;
+    assert.equal(menu.rows().slice(-1)[0].label,extra.label);
+    const sheet=extra.open();
+    sheet.press();assert(ctrl.testing());status(no);assert(!mock.current);
+    status(yes);assert.equal(mock.current.target,'panel');
+    const before=mock.current.id;
+    sheet.tilt('E');sheet.tilt('N');assert.equal(mock.current.x,1414);assert.equal(mock.current.y,130);
+    sheet.move(1);sheet.press();sheet.tilt('W');assert.equal(mock.current.x,1413);
+    assert.equal(mock.current.id,before);
+    sheet.move(1);sheet.press();assert.equal(mock.current.x,1404);
+    assert.equal(sheet.back(),'close');assert(!ctrl.cr&&!ctrl.testing());
+    ctrl.updatePetrol('ACTIVE_RUNNING',now);now+=1000;ctrl.updatePetrol('ACTIVE_RUNNING',now);
+    status(yes);assert.equal(mock.current.target,'panel');
+    now+=5001;ctrl.updatePetrol('ACTIVE_RUNNING',now);assert(!mock.current);
+    status(no);assert.equal(mock.current.w,80);
+    ctrl.close();
+    const id8=new Renderer();id8.backend='id8';
+    assert(!adv.supported(id8));id8.backend='id7';id8.targets='map:1088x480';assert(!adv.supported(id8));
+    console.log('ADV routing, timed card, joystick, test teardown, stale status and reconnect OK');
+}finally{ctrl.close();}

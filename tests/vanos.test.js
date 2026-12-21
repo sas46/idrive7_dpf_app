@@ -23,10 +23,10 @@ for(const name of Object.keys(presets)){
     for(let i=0;i<=720;i+=180)assert(Math.abs(cycle(i,c).drop-(i%360?90:0))<1e-6);
 }
 const at=name=>cycle(15,calibration(name));
-assert(at('return').back&&at('return').overlap===40);
+assert(at('return').back);
 assert(at('purge').purge&&!at('balanced').back&&!at('balanced').purge);
 assert(at('retain').residual&&!at('retain').back);
-assert.equal(at('minimum').overlap,0);
+assert(!at('minimum').back);
 const first=sim({temp:900},0),second=sim({temp:900,mode:'ACTIVE_RUNNING'},1000);
 assert(second.substrate>first.substrate&&second.substrate<878&&second.remaining<1);
 assert.equal(sim({mode:'ENGINE_OFF'},2000).remaining,second.remaining);
