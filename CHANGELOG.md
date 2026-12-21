@@ -1,3 +1,9 @@
+## 0.2.7 — QR diagnostic reports
+
+- Added a QR button to Diagnostic readings for both diesel and petrol. Scan the large code to copy a plain-text report with the app version, engine profile, available ECU identification and every failed reading, including off-screen rows.
+- Preserved the scroll position when returning from the QR screen. The separate QR log tool is unchanged.
+- Updated Italian and Simplified Chinese translations and added report and navigation tests.
+
 ## 0.2.6 — Diagnostic readings and petrol monitoring
 
 - Added **Issues?** to both Overview pages and **Diagnostic readings** above QR log in Settings. The scrollable report lists failed requests, UDS or OBD identifiers, available negative response codes and controller identification. Diesel coverage includes history, EGR and glow plugs.

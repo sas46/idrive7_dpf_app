@@ -86,7 +86,7 @@ function readingReport(){
  ctx.previewFailures=()=>failures;
  const sheet=open(ctx);
  assert(!sheet.rows().some(r=>r.kind==='toggle'));
- assert(sheet.rows()[0].label.startsWith('Send me this photos'));
+ assert(sheet.rows()[0].label.startsWith('If you have troubles/errors'));
  assert(sheet.rows()[1].value.includes('B58'));
  const r=new (require(app+'/kit/record').Recorder)(1600,520,{textScale:1});
  const theme=require(app+'/id7').palette('red');
@@ -95,7 +95,17 @@ function readingReport(){
  assert(!sheet.top());
  sheet.move(-40);
  assert(sheet.top());
- assert.equal(sheet.press(),'close');
+ const qr=require(app+'/reading-qr');
+ const payload=qr.text(sheet.rows());
+ assert(payload.includes('B58')&&payload.includes('UDS 22 55C8'));
+ assert(payload.includes(sheet.rows().slice(-1)[0].value));
+ assert(!payload.includes('MGULOG'));
+ sheet.press();r.reset();
+ assert.equal(sheet.draw(r,theme).length,1);
+ assert.equal(sheet.back(),null);
+ r.reset();sheet.draw(r,theme)[1].act();
+ r.reset();assert.equal(sheet.draw(r,theme)[0].act(),null);
+ assert.equal(sheet.back(),'close');
  assert(sheet.rows().some(r=>r.value==='UDS 22 55C8'));
  failures=false;
  assert(sheet.rows().some(r=>r.label==='All attempted readings succeeded.'));
@@ -114,5 +124,9 @@ function readingReport(){
  assert.equal(diesel.rows().length,5);
  assert.equal(diesel.rows()[3].value,'UDS 22 44D1');
  assert.equal(diesel.rows()[4].reason,'NRC 31');
+ const diagnostic=qr.text(diesel.rows());
+ assert(diagnostic.includes('D83BX7C0')&&diagnostic.includes('0F267C'));
+ assert(diagnostic.includes('UDS 22 5042')&&diagnostic.includes('NRC 31'));
+ assert(!diagnostic.includes('434A')&&!diagnostic.includes('44D2'));
 }
 readingReport();

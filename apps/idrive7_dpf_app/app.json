@@ -1,7 +1,7 @@
 {
   "id": "idrive7_dpf_app",
   "title": "DPF/OPF Monitor",
-  "version": "0.2.6",
+  "version": "0.2.7",
   "screens": [
     {
       "name": "MAIN",

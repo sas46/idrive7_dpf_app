@@ -394,7 +394,8 @@ Keep the English key exactly as written, including spaces and punctuation. Some 
 | `No readings attempted yet.` | Settings → Diagnostic readings |
 | `EGR bypass` | Settings → Diagnostic readings |
 | `EGR outlet temperature` | Settings → Diagnostic readings |
-| `Send me this photos if you have troubles with readings` | Overview / Settings → Diagnostic readings |
+| `If you have troubles/errors scan the QR Code here` | Diagnostic readings → QR button |
+| `Scan with your phone and copy the text.` | Overview / Settings → Diagnostic readings |
 | `Issues?` | Overview / Settings → Diagnostic readings |
 | `Control unit` | Overview / Settings → Diagnostic readings |
 | `Unavailable` | Overview / Settings → Diagnostic readings |

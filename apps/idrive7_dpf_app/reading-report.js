@@ -20,7 +20,7 @@ function report(ctx,simulate){
     const ecu=petrol?raw.F150&&raw.F150.value:dieselEcu(index);
     const code=Number.isInteger(index)?'   /   F150 '+index.toString(16).padStart(6,'0').toUpperCase():'';
     const rows=[
-        {label:'Send me this photos if you have troubles with readings'},
+        {label:'If you have troubles/errors scan the QR Code here'},
         {label:'Engine type',value:engine.join('   /   ')},
         {label:'Control unit',value:demo?t('DEMO'):(ecu||t('Unknown'))+code}
     ];
@@ -83,24 +83,31 @@ function open(ctx){
     const normal=report(ctx,false);
     const failed=ctx.demo&&ctx.previewFailures?report(ctx,true):null;
     const rows=()=>failed&&ctx.previewFailures()?failed:normal;
+    const qr=require('./reading-qr');
+    let code=null;
+    function openCode(){code=qr.encode(rows());}
+    function back(){if(code){code=null;return null;}return 'close';}
     const top=151, height=31;
     let offset=0,limit=0,controller=false;
     const clamp=y=>Math.max(0,Math.min(limit,y));
     return {
         title,rows,
-        move(d){controller=true;offset=clamp(offset+d*height);},
-        scroll(dy){controller=false;offset=clamp(offset+dy);},
+        move(d){if(!code){controller=true;offset=clamp(offset+d*height);}},
+        scroll(dy){if(!code){controller=false;offset=clamp(offset+dy);}},
         top(){return offset===0;},
-        back(){return 'close';},
-        press(){return 'close';},
+        back,
+        press(){return code?back():openCode();},
         draw(r,p){
+            if(code)return qr.draw(r,p,code,back);
             const data=rows(), count=data.length-3, right=r.w-50;
             const viewport=512+(r.extra||0)-top;
             limit=Math.max(0,count*height-viewport);
             offset=clamp(offset);
             r.clear(p.bg);
             r.text(data[0].label,48,74,26,p.text,{font:'bold'});
-            pill(r,p,right-150,46,150,46,'Back',controller);
+            const qrX=Math.round(r.w*.61)-58;
+            qr.icon(r,p,qrX,46,controller);
+            pill(r,p,right-150,46,150,46,'Back',false);
             for(let i=1;i<=2;i++){
                 const y=77+i*29;
                 r.text(data[i].label,48,y,21,p.dim);
@@ -123,7 +130,8 @@ function open(ctx){
                 const h=Math.max(28,viewport*viewport/(count*height));
                 r.roundRect(r.w-28,top+(viewport-h)*offset/limit,6,h,3,p.dim);
             }
-            return [{x:right-165,y:40,w:180,h:58,act:()=>this.back()}];
+            return [{x:right-165,y:40,w:180,h:58,act:back},
+                {x:qrX,y:46,w:116,h:94,act:openCode}];
         }
     };
 }

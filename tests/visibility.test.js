@@ -52,6 +52,11 @@ async function run() {
     only('overview');
     await d.pageTargets.find(t=>t.key==='issues').run();
     assert.equal(d.sheet.title,'Diagnostic readings');
+    d.sheetTargets[1].act();
+    d._paintSheet();
+    assert.equal(d.sheetTargets.length,1);
+    assert.equal(d.sheetTargets[0].act(),null);
+    d._paintSheet();
     assert.equal(d.sheetTargets[0].act(),'close');
     d.closeSheet();
     await delay(120);

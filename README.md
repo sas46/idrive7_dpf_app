@@ -42,11 +42,15 @@ On diesel, choose **DPF**, **EGR** or **Glow plugs** above the readings. Disable
 ### Notifications on Kombi
 ![KOMBI notification](screenshots/kombi.jpg)
 
-## Reporting missing readings in v0.2.6
+## Reporting missing readings
+
+Since **v0.2.7**, you can share a complete diagnostic report as plain text using a single QR code.
 
 1. Open the page with the missing value and let it run for a few polling cycles. The app requests different signals on different pages.
 2. In full-screen mode, choose **Overview → Issues?** or **Settings → Diagnostic readings**. Both diesel and petrol profiles use the same report.
-3. When parked, photograph the list. Scroll by touch or with the controller to capture any remaining rows. Include the app version and the page where the problem appeared when reporting it.
+3. When parked, select the QR icon above the list. Scan the large code with your phone and copy the plain text into a private message or GitHub issue. Mention the page where the problem appeared.
+
+The QR includes the app version, engine profile, controller identification and all entries, including rows below the screen. It contains no VIN or raw log. Nothing is sent automatically. **Back** returns to the same scroll position. The separate **QR log** tool uses a different format.
 
 The header shows the engine profile, any manually selected layout, and the controller family and F150 index when known. The layout is a user preference. Each failed reading shows its UDS identifier or OBD PID and the reason, including the negative response code (NRC) when available.
 
