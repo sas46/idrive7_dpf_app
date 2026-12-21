@@ -1,7 +1,7 @@
 {
   "id": "idrive7_dpf_app",
   "title": "DPF/OPF Monitor",
-  "version": "0.2.5",
+  "version": "0.2.6",
   "screens": [
     {
       "name": "MAIN",
@@ -204,6 +204,14 @@
       "when": {
         "engineProfile": "petrol"
       }
+    },
+    {
+      "key": "ignitionAnimation",
+      "type": "bool",
+      "label": "Ignition Animation",
+      "default": false,
+      "when": { "engineProfile": "petrol" },
+      "group": "Various settings"
     },
     {
       "key": "dualOpf",

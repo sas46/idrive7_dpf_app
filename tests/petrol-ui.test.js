@@ -61,11 +61,17 @@ async function run() {
     await hu.ui.open('MAIN');
     await delay(400);
     const d = hu.display;
+    await d.pageTargets.find(t=>t.key==='issues').run();
+    assert.equal(d.sheet.title,'Diagnostic readings');
+    assert.equal(d.sheetTargets[0].act(),'close');
+    d.closeSheet();
+    await delay(120);
+
     await d.onTab(d.tabInfo.tabs.indexOf('Live data'));
 
     await delay(2400);
     assert(calls.includes(1)&&calls.every(id=>id===1||id===34));
-    assert(reads[0]===0xf150&&reads.includes(0x5444)&&reads.every(id=>[0xf150,0x5444,0x5446,0x55c8,0x55ce,0x54b6,0x57cc].includes(id)),JSON.stringify(reads));
+    assert(reads[0]===0xf150&&reads.includes(0x5444)&&reads.every(id=>[0xf150,0x5444,0x5446,0x5448,0x54b7,0x579b,0x55c8,0x55ce,0x54b6,0x57cc].includes(id)),JSON.stringify(reads));
     assert(!d.tabInfo.tabs.includes('Regeneration'));
     hu.ui.home();await delay(200);
     reads.length=calls.length=0;

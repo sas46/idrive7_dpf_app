@@ -382,3 +382,20 @@ Keep the English key exactly as written, including spaces and punctuation. Some 
 | `Medium` | Settings → Various settings → Large Home widget |
 | `Small` | Settings → Various settings → Large Home widget |
 | `Large widget: BMW text` | Settings → Various settings → Large Home widget |
+| `Ignition Animation` | Various settings / 3D VIEW → Ignition |
+| `This animation uses a lot of resources and may stutter.` | Various settings / 3D VIEW → Ignition |
+| `It is off by default. To enable it, go to` | Various settings / 3D VIEW → Ignition |
+| `Settings > Various settings > Ignition Animation` | Various settings / 3D VIEW → Ignition |
+| `OPF total mass` | OPF adapted load in grams |
+| `Engine type` | Settings → Diagnostic readings |
+| `Layout` | Settings → Diagnostic readings |
+| `Diagnostic readings` | Settings → Diagnostic readings |
+| `All attempted readings succeeded.` | Settings → Diagnostic readings |
+| `No readings attempted yet.` | Settings → Diagnostic readings |
+| `EGR bypass` | Settings → Diagnostic readings |
+| `EGR outlet temperature` | Settings → Diagnostic readings |
+| `Send me this photos if you have troubles with readings` | Overview / Settings → Diagnostic readings |
+| `Issues?` | Overview / Settings → Diagnostic readings |
+| `Control unit` | Overview / Settings → Diagnostic readings |
+| `Unavailable` | Overview / Settings → Diagnostic readings |
+| `Invalid reply` | Overview / Settings → Diagnostic readings |

@@ -146,7 +146,7 @@ function create(){
     if(run){
         const rate=settings.get('animationSpeed')==='slow'?0.28:1;
         clock+=dt*rate;
-        angle=(angle+dt*rate*d.rpm*.075)%720;
+        angle=(angle+dt*rate*120)%720;
         const prev=c;c={...target};
         for(const k of ['open','close','lift']){
             const diff=target[k]-prev[k];
@@ -175,8 +175,8 @@ function create(){
     const text=(s,y,n=21,col=P.text)=>cv.text(s,x,y,n,col);
     text(d.lost?'Flow direction unknown':demo?m.status:d.rpm===0?'Engine stopped':'Flow direction unknown',42,27,P.warn);
     const rows=[
-      ['Intake VANOS actual',demo?c.open:d.inActual,'°CA'],['Intake VANOS target',demo?target.open:d.inTarget,'°CA'],
-      ['Exhaust VANOS actual',demo?c.close:d.outActual,'°CA'],['Exhaust VANOS target',demo?target.close:d.outTarget,'°CA'],
+      ['Intake VANOS actual',demo?c.open:d.inActual,'°CA'],['Intake VANOS target',demo?target.open:d.inTarget,d.targetUnit||'°CA'],
+      ['Exhaust VANOS actual',demo?c.close:d.outActual,'°CA'],['Exhaust VANOS target',demo?target.close:d.outTarget,d.targetUnit||'°CA'],
       ['Intake valve lift',demo?c.lift:d.lift,'mm'],['Valve overlap',demo?m.overlap:null,'°CA'],
       ['Internal EGR',d.internal,'%'],['Residual gas mass',d.residualMass,'mg/cycle'],
       ['Intake pressure (abs)',Number.isFinite(d.pressure)?d.pressure*10:null,'mbar'],

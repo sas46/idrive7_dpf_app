@@ -341,6 +341,23 @@
     "Large": "Grande",
     "Medium": "Medio",
     "Small": "Piccolo",
-    "Large widget: BMW text": "Widget grande: testo BMW"
+    "Large widget: BMW text": "Widget grande: testo BMW",
+    "Ignition Animation": "Animazione accensione",
+    "This animation uses a lot of resources and may stutter.": "Questa animazione richiede molte risorse e potrebbe essere poco fluida.",
+    "It is off by default. To enable it, go to": "È disattivata per impostazione predefinita. Per attivarla vai a",
+    "Settings > Various settings > Ignition Animation": "Impostazioni > Impostazioni varie > Animazione accensione",
+    "OPF total mass": "Massa totale OPF",
+    "Engine type": "Tipo di motore",
+    "Layout": "Configurazione",
+    "Diagnostic readings": "Letture diagnostiche",
+    "All attempted readings succeeded.": "Tutte le letture effettuate sono riuscite.",
+    "No readings attempted yet.": "Nessuna lettura ancora effettuata.",
+    "EGR bypass": "Bypass EGR",
+    "EGR outlet temperature": "Temperatura in uscita EGR",
+    "Send me this photos if you have troubles with readings": "Se hai problemi con le letture, inviami le foto di questa schermata.",
+    "Issues?": "Problemi?",
+    "Control unit": "Centralina",
+    "Unavailable": "Non disponibili",
+    "Invalid reply": "Risposta non valida"
   }
 }

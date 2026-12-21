@@ -1,4 +1,4 @@
-# Petrol diagnostics — 0.2.1
+# Petrol diagnostics
 
 ## Scope and evidence
 
@@ -24,6 +24,7 @@ The initial identification probe on the diesel path is physical UDS 22 F150 to e
 | ambient | 33 | 3 | A kPa | Barometric absolute pressure |
 | rail | 23 | 4 | U / 10 bar | Rail gauge pressure |
 | lambda | 24 | 6 | U / 32768 | Sensor 1 wideband equivalence ratio, voltage ignored |
+| lambda | 34 | 6 | U / 32768 | Sensor 1 wideband equivalence ratio when 24 is unsupported, current ignored |
 | target | 44 | 4 | U / 32768 | Commanded equivalence ratio |
 | oil | 5C | 3 | A − 40 °C | Engine oil |
 | cat | 3C | 4 | U / 10 − 40 °C | Catalyst bank 1 sensor 1 |
@@ -32,7 +33,17 @@ The existing CDS engine coolant signal is used when fresh and no PID value is av
 
 ## BMW DME readings
 
-The local ISTA Ecu/T_GRTB.prg table ZUORDNUNGSTABELLEUDS maps address 12 and F150 to the following families. Sources are the matching PRGs, SG_FUNKTIONEN and linked RES tables (DID_FUNKTIONEN for DME9X2). All rows are definition-checked, vehicle unverified. Only service 0x22 at address 0x12. Require 62 plus the exact DID and exact total length below. Big-endian payload offset 0. Signed values use two's complement. Physical value = raw × scale + add. A blank multiplier/divisor in a typed numeric PRG field follows the Kit catalog identity convention. Specifically verify 57CC and 5586 on the vehicle. hPa equals mbar. EF41 converts mg to g. Raw °KW is displayed as crank degrees. No conversion to a mechanical cam zero or valve overlap.
+The local ISTA Ecu/T_GRTB.prg table ZUORDNUNGSTABELLEUDS maps address 12 and F150 to the following families. Sources are the matching PRGs, SG_FUNKTIONEN and linked RES tables (DID_FUNKTIONEN for DME9X2). The original entries follow the offline definitions. Additional sources and exceptions are listed below. All rows remain vehicle unverified.
+
+### Follow-up audit
+
+The public EdiabasX catalogs for [DME8FF_R](https://emdzej.github.io/ediabasx-docs-sgbd/sgbd/dme8ff_r/) and [DME_BX8](https://emdzej.github.io/ediabasx-docs-sgbd/sgbd/dme_bx8/) confirm 579B as internal filter temperature and 5889 as group 1 lambda. On DME8FF_R, 5448/5449 report adapted total mass in grams. Keep load percentage separate. 54B6 comes from the newer local definitions and is absent from the public revision. A zero inlet reading alone cannot identify a faulty sensor.
+
+The bimmer-tool reference associates Lambda1 with 5889 on BX8, 8FF_R and 98_R and EF70 on 9FF_R (unsigned 16-bit, scale 1/4096). The local DME9X2 PRG also defines EF70. Prefer fresh BMW lambda over OBD. For 5444 the bimmer-tool constant suggests 0.1, conflicting with 0.01 g in both BMW definitions and EdiabasX. Keep 0.01 pending paired raw vehicle readings. BimmerLink's encrypted catalogs were excluded from numerical comparisons. No APK or catalog is packaged.
+
+Offline ISTA table review covered all 26 address 12 entries for the five mapped families in T_GRTB and the linked SG_FUNKTIONEN / DID_FUNKTIONEN and result tables. 5444 uses 0.01 g. The same DID can have unrelated meanings across families. In particular, the injection pulse time uses 50CF on DME8FF_R and 50A9 on DME98_R. Neither is a per-cylinder timing trace. 54B7/54B8 are measured before/after temperatures without a bank index. They are excluded in dual mode. Raw replies retain the separate 55C8/55CE sensor readings. eVANOS targets are degrees as specified, without inferring a crank reference. EE2C is converted from signed metres to kilometres after a successful regeneration, with no active/passive classification. Negative distances and durations are discarded. E854 payload support bit 0x40 gates the unsigned mean interval at bytes 5–6 (km, big endian). This does not confirm an event.
+
+Only service 0x22 at address 0x12. Require 62 plus the exact DID and exact total length below. Big-endian payload offset 0. Signed values use two's complement. Physical value = raw × scale + add. A blank multiplier/divisor in a typed numeric PRG field follows the Kit catalog identity convention. Specifically verify 57CC and 5586 on the vehicle. hPa equals mbar. EF41 converts mg to g. Raw °KW is displayed as crank degrees. No conversion to a mechanical cam zero or valve overlap.
 
 Soot is filter soot mass in grams, ash is adapted ash mass, dp is differential pressure, inlet/outlet are temperature sensors, substrate is modeled filter temperature, filterTemp is the PRG's unqualified internal filter temperature. inActual/outActual and inTarget/outTarget are intake/exhaust cam centerline readings and targets. Lift is DME-calculated intake lift and liftTarget is the filtered target. E854 reports regeneration state. Never treat its normalized trigger as measured OPF loading.
 
@@ -42,6 +53,7 @@ F150 index 0F1D20, 0F1D22, 0F1D24, 0F1D26
 
 | Signal | Bank | DID | Reply bytes | Encoding | Scale | Add | Unit |
 |---|---|---|---:|---|---:|---:|---|
+| lambda | - | 5889 | 5 | u16 | 0.000244140625 | 0 | λ |
 | inActual | - | 452E | 5 | i16 | 0.1 | 0 | °CA |
 | outActual | - | 452C | 5 | i16 | 0.1 | 0 | °CA |
 | inTarget | - | 452B | 5 | i16 | 0.1 | 0 | °CA |
@@ -58,6 +70,13 @@ F150 index 0F2422, 0F2424, 0F2426, 0F2427, 0F2428, 0F2429, 0F242A, 0F242C, 0F242
 
 | Signal | Bank | DID | Reply bytes | Encoding | Scale | Add | Unit |
 |---|---|---|---:|---|---:|---:|---|
+| before | - | 54B7 | 5 | i16 | 0.1 | -273.14 | °C |
+| after | - | 54B8 | 5 | i16 | 0.1 | -273.14 | °C |
+| injection | - | 50CF | 7 | i32 | 1 | 0 | ms |
+| lambda | - | 5889 | 5 | u16 | 0.000244140625 | 0 | λ |
+| filterTemp | 1 | 579B | 5 | i16 | 0.1 | -273.14 | °C |
+| total | 1 | 5448 | 5 | i16 | 0.0078125 | 0 | g |
+| total | 2 | 5449 | 5 | i16 | 0.0078125 | 0 | g |
 | inActual | - | 452E | 5 | i16 | 0.1 | 0 | °CA |
 | outActual | - | 452C | 5 | i16 | 0.1 | 0 | °CA |
 | inTarget | - | 452B | 5 | i16 | 0.1 | 0 | °CA |
@@ -83,6 +102,12 @@ F150 index 0F2E00
 
 | Signal | Bank | DID | Reply bytes | Encoding | Scale | Add | Unit |
 |---|---|---|---:|---|---:|---:|---|
+| before | - | 54B7 | 5 | i16 | 0.1 | -273.14 | °C |
+| after | - | 54B8 | 5 | i16 | 0.1 | -273.14 | °C |
+| injection | - | 50A9 | 7 | i32 | 1 | 0 | ms |
+| total | 1 | EF3F | 5 | i16 | 0.0078125 | 0 | g |
+| distance | - | EE2C | 7 | i32 | 0.001 | 0 | km |
+| lambda | - | 5889 | 5 | u16 | 0.000244140625 | 0 | λ |
 | soot | 1 | EF41 | 7 | u32 | 0.0000078125 | 0 | g |
 | ash | 1 | EF40 | 5 | i16 | 0.0078125 | 0 | g |
 | substrate | 1 | EE2D | 5 | i16 | 0.1 | 0 | °C |
@@ -103,6 +128,11 @@ F150 index 0F28E0
 
 | Signal | Bank | DID | Reply bytes | Encoding | Scale | Add | Unit |
 |---|---|---|---:|---|---:|---:|---|
+| total | 1 | EF3F | 5 | i16 | 0.0078125 | 0 | g |
+| distance | - | EE2C | 7 | i32 | 0.001 | 0 | km |
+| inTarget | - | EDC3 | 5 | u16 | 0.1 | 0 | ° |
+| outTarget | - | EDC2 | 5 | u16 | 0.1 | 0 | ° |
+| lambda | - | EF70 | 5 | u16 | 0.000244140625 | 0 | λ |
 | soot | 1 | EF41 | 7 | u32 | 0.0000078125 | 0 | g |
 | ash | 1 | EF40 | 5 | i16 | 0.0078125 | 0 | g |
 | substrate | 1 | EE2D | 5 | i16 | 0.1 | 0 | °C |
@@ -118,6 +148,11 @@ F150 index 0F3690
 
 | Signal | Bank | DID | Reply bytes | Encoding | Scale | Add | Unit |
 |---|---|---|---:|---|---:|---:|---|
+| total | 1 | EF3F | 5 | i16 | 0.0078125 | 0 | g |
+| distance | - | EE2C | 7 | i32 | 0.001 | 0 | km |
+| inTarget | - | EDC3 | 5 | u16 | 0.1 | 0 | ° |
+| outTarget | - | EDC2 | 5 | u16 | 0.1 | 0 | ° |
+| lambda | - | EF70 | 5 | u16 | 0.000244140625 | 0 | λ |
 | soot | 1 | EF41 | 7 | u32 | 0.0000078125 | 0 | g |
 | ash | 1 | EF40 | 5 | i16 | 0.0078125 | 0 | g |
 | substrate | 1 | EE2D | 5 | i16 | 0.1 | 0 | °C |
@@ -142,13 +177,13 @@ For every entry below, ECU family = petrol DME, **unsupported** on all variants.
 | calc, measured | Separate calculated and independently measured soot (g) |
 | load, banks | Direct load (%) and confirmed physical filter topology |
 | back, exhaust | Exhaust backpressure (mbar), manifold absolute pressure (kPa) |
-| fuelSince, avgInterval | Fuel since last confirmed active regeneration (L), mean distance between active regenerations (km). Demo only, no verified DME mapping. |
-| flow, distance | Exhaust mass flow (kg/h), distance since confirmed active regeneration (km) |
+| fuelSince | Fuel since last confirmed active regeneration (L). Demo only, no verified DME mapping. |
+| flow | Exhaust mass flow (kg/h) |
 | ACTIVE_REQUESTED, ACTIVE_COMPLETED, ACTIVE_INTERRUPTED, reason | Active service flags, completion and interruption reason |
 | inhibited, HIGH_LOAD, fault, normal | Passive confirmation and controller status |
 | cut, heating | Fuel cut-off and catalyst heating flags |
 | cylinders[1…8].timing, knock, misfire, rough | Cylinder timing and knock correction (°), misfire count and native roughness units |
-| dwell, injection, railTarget | Coil charging and injection duration (ms), target rail pressure (bar) |
+| dwell, railTarget | Coil charging duration (ms), target rail pressure (bar) |
 | inDev, outDev | VANOS deviations (°) |
 | overlap, internal, residual | Overlap (°), internal EGR and residual gas (%) |
 | boost, boostTarget, wastegate | Relative boost and target (kPa), wastegate position (%) |

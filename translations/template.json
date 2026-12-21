@@ -341,6 +341,23 @@
     "Large": "",
     "Medium": "",
     "Small": "",
-    "Large widget: BMW text": ""
+    "Large widget: BMW text": "",
+    "Ignition Animation": "",
+    "This animation uses a lot of resources and may stutter.": "",
+    "It is off by default. To enable it, go to": "",
+    "Settings > Various settings > Ignition Animation": "",
+    "OPF total mass": "",
+    "Engine type": "",
+    "Layout": "",
+    "Diagnostic readings": "",
+    "All attempted readings succeeded.": "",
+    "No readings attempted yet.": "",
+    "EGR bypass": "",
+    "EGR outlet temperature": "",
+    "Send me this photos if you have troubles with readings": "",
+    "Issues?": "",
+    "Control unit": "",
+    "Unavailable": "",
+    "Invalid reply": ""
   }
 }

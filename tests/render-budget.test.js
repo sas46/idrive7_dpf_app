@@ -19,6 +19,10 @@ function report(name){
 draw();
 const base=report('OPF');
 buttons.Ignition();
+draw();
+assert(!view.keys().includes('rpm'));
+assert.equal(report('Disabled'),base);
+opts.ignitionAnimation=true;
 for(let i=0;i<200;i++)draw();
 const ign=report('Ignition');
 buttons.VANOS();

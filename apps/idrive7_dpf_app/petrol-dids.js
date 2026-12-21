@@ -11,21 +11,24 @@ const word=(id,unit,scale=1,offset=0,signed=true,size=2)=>({id,unit,scale,offset
 const ca=id=>word(id,'°CA',.1);
 const lift=id=>word(id,'mm',.001,0,false);
 const temp=id=>word(id,'°C',.1,-273.14);
-const old={inActual:ca(0x452e),outActual:ca(0x452c),inTarget:ca(0x452b),outTarget:ca(0x452a),
+const old={lambda:word(0x5889,'λ',1/4096,0,false),inActual:ca(0x452e),outActual:ca(0x452c),inTarget:ca(0x452b),outTarget:ca(0x452a),
  lift:lift(0x4602),liftTarget:lift(0x4603),dp:word(0x57cc,'mbar')};
-const recent={soot:word(0xef41,'g',1/128000,0,false,4),ash:word(0xef40,'g',1/128),
+const measured={before:temp(0x54b7),after:temp(0x54b8)};
+const electric={inTarget:word(0xedc3,'°',.1,0,false),outTarget:word(0xedc2,'°',.1,0,false)};
+const recent={total:word(0xef3f,'g',1/128),distance:word(0xee2c,'km',.001,0,true,4),
+ soot:word(0xef41,'g',1/128000,0,false,4),ash:word(0xef40,'g',1/128),
  substrate:word(0xee2d,'°C',.1),dp:word(0x4d44,'mbar'),
  inActual:word(0x4f96,'°CA',.1,0,false),outActual:word(0x4f97,'°CA',.1,0,false),
  lift:lift(0xef81),regen:word(0xe854,'',1,0,false,7)};
 const maps={
  DME_BX8:{...old,soot:word(0x5774,'g',.001),filterTemp:temp(0x579b)},
- DME8FF_R:{...old,soot:word(0x5444,'g',.01),ash:word(0x5446,'g',1/128),substrate:temp(0x54b6),
+ DME8FF_R:{...old,...measured,injection:word(0x50cf,'ms',1,0,true,4),filterTemp:temp(0x579b),total:word(0x5448,'g',1/128),soot:word(0x5444,'g',.01),ash:word(0x5446,'g',1/128),substrate:temp(0x54b6),
  inlet:temp(0x55c8),outlet:temp(0x55ce)},
- DME98_R:{...recent,inTarget:old.inTarget,outTarget:old.outTarget,lift:old.lift,liftTarget:old.liftTarget,
+ DME98_R:{...recent,...measured,injection:word(0x50a9,'ms',1,0,true,4),lambda:old.lambda,inTarget:old.inTarget,outTarget:old.outTarget,lift:old.lift,liftTarget:old.liftTarget,
  inlet:temp(0x55c8),outlet:temp(0x55ce)},
- DME9FF_R:recent,DME9X2:recent
+ DME9FF_R:{...recent,...electric,lambda:word(0xef70,'λ',1/4096,0,false)},DME9X2:{...recent,...electric,lambda:word(0xef70,'λ',1/4096,0,false)}
 };
-const second={soot:word(0x5445,'g',.01),ash:word(0x5447,'g',1/128),dp:word(0x5586,'mbar'),
+const second={total:word(0x5449,'g',1/128),soot:word(0x5445,'g',.01),ash:word(0x5447,'g',1/128),dp:word(0x5586,'mbar'),
  inlet:temp(0x55cb),outlet:temp(0x55d1),filterTemp:temp(0x579e)};
 const idSpec=word(0xf150,'',1,0,false,3);
 function decode(spec,b){
@@ -38,6 +41,7 @@ function decode(spec,b){
  }
  const v=spec.signed?p.readIntBE(0,spec.size):p.readUIntBE(0,spec.size);
  if(!spec.signed&&v===2**(spec.size*8)-1)return null;
+ if((spec.unit==='ms'||spec.unit==='km')&&v<0)return null;
  return v*spec.scale+spec.offset;
 }
 function create(link,now,two){
@@ -54,7 +58,14 @@ function create(link,now,two){
     if(!active())return null;
     const value=decode(spec,b);
     raw[id.toString(16).toUpperCase()]={key,bank,value,unit:spec.unit,bytes:b?(Buffer.from(b).toString('hex').toUpperCase().match(/../g)||[]).join(' ')||'--':'--'};
-    if(spec!==idSpec)cache.set(id,{key,value,bank,t:now(),retry:value==null?now()+30000:0});
+    // E854 support bit 6 is independent of the status and type bits.
+    let mean=null;
+    if(id===0xe854&&b&&b.length===10&&b[0]===98&&b[1]===hi&&b[2]===lo&&
+       b[3]!==255&&(b[3]&64)){
+        const km=b[8]*256+b[9];
+        if(km!==65535)mean=km;
+    }
+    if(spec!==idSpec)cache.set(id,{key,value,mean,bank,t:now(),retry:value==null?now()+30000:0});
     return value;
  }
  async function poll(active,keys,widgetBank){
@@ -62,9 +73,9 @@ function create(link,now,two){
     if(now()>=expires){
         const id=await read('variant',idSpec,active);
         if(!active())return;
-        if(variant!==id){clear();cursor=0;}
+        if(variant!==id){clear();cursor=0;dual=false;}
         variant=id;family=families.get(id);expires=now()+(id==null?10000:60000);
-        raw.F150={key:'variant',bytes:id==null?'--':'62 F1 50 '+id.toString(16).padStart(6,'0').toUpperCase().match(/../g).join(' '),value:family||'--',unit:''};
+        raw.F150={key:'variant',index:id,bytes:id==null?'--':'62 F1 50 '+id.toString(16).padStart(6,'0').toUpperCase().match(/../g).join(' '),value:family||null,unit:''};
     }
     const map=maps[family];
     if(!map)return;
@@ -72,12 +83,14 @@ function create(link,now,two){
     const selected=widgetBank==null?null:dual?widgetBank:0;
     const list=[];
     for(const k of new Set(keys)){
+        // 54B7/54B8 have no bank designation.
+        if(dual&&measured[k])continue;
         if(selected!==null){
             const perBank=second[k]||k==='substrate';
             const spec=selected && perBank?second[k]:map[k];
             if(!spec)continue;
             // Request only the displayed temperature, falling back after a failed read.
-            if(k==='inlet' && list.some(([,s])=>s===map.substrate||s===map.filterTemp||s===second.filterTemp))continue;
+            if((k==='inlet'||k==='filterTemp') && list.some(([,s])=>s===map.substrate||s===map.filterTemp||s===second.filterTemp))continue;
             if((k==='substrate'||k==='filterTemp') && cache.has(spec.id) && cache.get(spec.id).retry>now())continue;
             list.push([k,spec,perBank?selected:0]);
             continue;
@@ -95,8 +108,12 @@ function create(link,now,two){
  function snapshot(full=true){
     const d=full?{raw:{...raw}}:{},banks=[{},{}];
     if(now()>=expires||!family)return d;
+    const map=maps[family];
+    if(map.inTarget)d.targetUnit=map.inTarget.unit;
     for(const r of cache.values()){
-        if(r.value==null||now()-r.t>=15000)continue;
+        if(now()-r.t>=15000||dual&&measured[r.key])continue;
+        if(r.mean!=null)d.avgInterval=r.mean;
+        if(r.value==null)continue;
         if(r.key==='regen'){
             if(r.value==='NORMAL')d.normal=true;else d[r.value]=true;
             d.opfTimestamp=r.t;

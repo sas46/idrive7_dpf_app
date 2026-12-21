@@ -10,7 +10,7 @@ const fields={
 function create(link,now,two=()=>false) {
  const dme=require('./petrol-dids').create(link,now,two);
  const {DidReader}=require('./kit/dids');
- const allowed=new Set([0,32,64,...Object.keys(fields).map(k=>parseInt(fields[k][0],16))]);
+ const allowed=new Set([0,32,64,0x34,...Object.keys(fields).map(k=>parseInt(fields[k][0],16))]);
  const reader=new DidReader({physical:(ecu,sid,data,ms,match)=>{
     if(ecu!==18||sid!==1||data.length!==1||!allowed.has(data[0])) throw Error('Unsupported request');
     return link.diag.physical(ecu,sid,data,ms,match,{maxRetries:0});
@@ -22,7 +22,7 @@ function create(link,now,two=()=>false) {
     const c={obd,bytes,factor,offset,timeoutMs:1000};
     let v=await reader.read(c);
     const r=reader.raws[reader.key(c)];
-    if(!r.bytes||r.bytes.split(' ').length!==(obd==='24'?6:bytes+2))v=null;
+    if(!r.bytes||r.bytes.split(' ').length!==(obd==='24'||obd==='34'?6:bytes+2))v=null;
     raw[obd]={bytes:r.bytes||r.why,value:v,unit,key};
     return v;
  }
@@ -30,9 +30,13 @@ function create(link,now,two=()=>false) {
     if(!active()||!keys.length)return;
     await dme.poll(active,keys,bank);
     if(!active()||!keys.some(k=>fields[k]))return;
-    const wanted=['rpm',...keys.filter(k=>fields[k]&&k!=='rpm')];
+    // Avoid a redundant OBD sensor request while the BMW reading is fresh.
+    const useDmeLambda=keys.includes('lambda')&&Number.isFinite(dme.snapshot(false).lambda);
+    const wanted=['rpm',...keys.filter(k=>fields[k]&&k!=='rpm'&&!(k==='lambda'&&useDmeLambda))];
     for(const k of ['rpm',...wanted.slice(1).map((_,i)=>wanted[1+(i+cursor)%(wanted.length-1)]).slice(0,4)]){
-        const id=parseInt(fields[k][0],16),base=Math.floor((id-1)/32)*32;
+        let spec=fields[k];
+        let id=parseInt(spec[0],16);
+        const base=Math.floor((id-1)/32)*32;
         for(let b=0;b<=base;b+=32){
             if(!active()||(b&&!(masks[b-32]&1)))break;
             if(masks[b]==null){
@@ -42,8 +46,13 @@ function create(link,now,two=()=>false) {
             }
         }
         if(!active())return;
+        // Wideband sensor 1 may report current (34) instead of voltage (24).
+        if(k==='lambda' && !(masks[32] & (1<<28)) && (masks[32] & (1<<12))){
+            id=0x34;
+            spec=['34',2,1/32768,0,'λ'];
+        }
         if(!(masks[base] & (1<<(32-id+base)))||now()<retry[k])continue;
-        const value=await read(k,fields[k]);
+        const value=await read(k,spec);
         if(!active())return;
         values[k]={value,time:now()};
         if(k==='rpm'&&value==null){for(const key of Object.keys(values))delete values[key];}
@@ -55,7 +64,7 @@ function create(link,now,two=()=>false) {
     const d=dme.snapshot(full);
     if(!full)return d;
     Object.assign(d.raw,raw);
-    for(const k of Object.keys(values))if(now()-values[k].time<15000)d[k]=values[k].value;
+    for(const k of Object.keys(values))if(d[k]==null&&now()-values[k].time<15000)d[k]=values[k].value;
     return d;
  }
  return {poll,snapshot};

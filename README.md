@@ -42,6 +42,16 @@ On diesel, choose **DPF**, **EGR** or **Glow plugs** above the readings. Disable
 ### Notifications on Kombi
 ![KOMBI notification](screenshots/kombi.jpg)
 
+## Reporting missing readings in v0.2.6
+
+1. Open the page with the missing value and let it run for a few polling cycles. The app requests different signals on different pages.
+2. In full-screen mode, choose **Overview → Issues?** or **Settings → Diagnostic readings**. Both diesel and petrol profiles use the same report.
+3. When parked, photograph the list. Scroll by touch or with the controller to capture any remaining rows. Include the app version and the page where the problem appeared when reporting it.
+
+The header shows the engine profile, any manually selected layout, and the controller family and F150 index when known. The layout is a user preference. Each failed reading shows its UDS identifier or OBD PID and the reason, including the negative response code (NRC) when available.
+
+Opening the report takes a snapshot without starting a scan. A successful report covers only readings attempted so far. A field without a supported mapping may still show `--` on screen.
+
 ## Petrol preview
 
 The Overview gauge uses modeled substrate temperature when enabled and available, then OPF temperature or inlet temperature. The red section starts at 750 °C (1,382 °F) as a visual reference only. It does not determine regeneration or indicate a fault. Fuel used since the last active regeneration and mean distance between active regenerations are simulated in Demo. Live shows `--` for unsupported data.
@@ -49,6 +59,8 @@ The Overview gauge uses modeled substrate temperature when enabled and available
 Open **Settings → Various settings → Engine profile → Petrol**. Choose **Ignition layout** to match the engine. Auto uses B48 only in Demo. Live with an unknown layout leaves the cylinder diagram empty. Only the known petrol SGBD indexes in the mapping trigger automatic selection. For other engines select the profile manually.
 
 Choose **Demo data → Always** for simulated OPF readings. Return to **Never** for vehicle readings. On petrol, Auto never substitutes demo values. The PC emulator adds separate diesel and petrol controls. The number of exhaust filters is independent of the number of cylinder banks.
+
+**New in v0.2.6** — Depending on the controller, Overview can show adapted total OPF mass in grams, distance since the last successful regeneration and the mean regeneration interval. Total mass includes ash and differs from soot mass. The app only shows a load percentage if one is available. The temperature label distinguishes a modeled value from an internal filter reading or an inlet reading.
 
 In Live Data, press the group heading above the right column to cycle through OPF, Combustion, VANOS, Air / Turbo and Ignition. The cylinder table appears only with per-cylinder data. **Various settings → Live data: show raw replies** displays the latest OBD and UDS responses. Press the top-left group button to switch tables.
 
@@ -83,6 +95,10 @@ A visible Home widget adds the readings it displays. Only the large widget needs
 4. If the option is missing, the installation fails or the service stays unavailable, check the package and connectivity directly in MGU Store. DPF monitoring works without this tool.
 
 ## 3D VIEW
+
+On petrol, the selector lists **OPF**, **VANOS** and **Ignition** in that order. Ignition remains accessible with the animation off. Enable **Settings → Various settings → Ignition Animation** to play it. This option defaults to **Off** on installation and when upgrading from 0.2.5 because the animation can use substantial graphics resources.
+
+Ignition and the VANOS demo use a fixed playback speed at each speed setting. The RPM display still follows the engine or demo data. The live VANOS cutaway remains a static reference.
 
 **3D VIEW** is enabled by default. Toggle it under **Settings / Various settings / Show 3D VIEW**. The cylinder layout remains in **Settings / Various settings**. Select DPF, Glow plugs or EGR using the buttons on the left. The DPF cutaway combines soot load and heat. **Glow plug layout** offers Auto, B37 (3), B47 (4) and B57 (6). A layout does not guarantee individual cylinder readings.
 

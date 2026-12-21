@@ -1,16 +1,15 @@
-# DPF/OPF Monitor v0.2.5
+# DPF/OPF Monitor v0.2.6
 
-### iDrive 7 Home widgets
+## Find missing readings
 
-- Add DPF/OPF Monitor to Home in compact or large format. Both follow your engine profile, units and selected OPF bank.
-- The large widget includes a high-resolution filter cutaway and differential pressure. Choose Small, Medium or Large to adjust the content within the tile.
-- **Large widget: BMW text** now defaults to **Off**. Existing saved preferences are preserved.
-- Updated the app icon and MGU Store description.
+Open **Overview → Issues?** or **Settings → Diagnostic readings** on diesel or petrol. The report shows the engine profile, identified controller and failed readings with their UDS or OBD codes. Visit the affected page first, then photograph the report while parked. Scroll to capture the full list.
 
-### Background monitoring
+## More petrol data
 
-- When the app is hidden, diesel monitoring focuses on regeneration status, pre-DPF exhaust temperature and supported DDE status flags. A fresh distance reading helps confirm the outcome after a cycle.
-- Petrol monitoring uses the OPF regeneration status where supported. Visible widgets add only the readings needed for their layout.
-- Hidden views stop rendering and collecting graph samples. Full live readings resume when you return.
+Supported controllers can now provide additional OPF temperatures, total mass in grams, distance since the last successful regeneration, average regeneration interval, lambda, injection duration and eVANOS targets. Availability varies by [DME family](https://github.com/sas46/idrive7_dpf_app/blob/v0.2.6/PETROL_DME_MAPPING.md). Petrol monitoring remains a read-only preview tested with simulated replies.
 
-**Compatibility:** Home widgets are for iDrive 7. The main app still supports iDrive 8, unverified on hardware.
+## 3D VIEW
+
+Ignition now appears below VANOS. **Ignition Animation defaults to Off**, including when upgrading from v0.2.5. To enable it, open **Settings → Various settings → Ignition Animation**. Ignition and VANOS animations run at a steady speed independent of engine RPM.
+
+Includes updated Italian and Simplified Chinese translations. iDrive 8 hardware remains unverified.

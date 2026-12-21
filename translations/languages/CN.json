@@ -376,6 +376,23 @@
     "Large": "大",
     "Medium": "中",
     "Small": "小",
-    "Large widget: BMW text": "大型小组件：BMW 原生文字"
+    "Large widget: BMW text": "大型小组件：BMW 原生文字",
+    "Ignition Animation": "点火动画",
+    "This animation uses a lot of resources and may stutter.": "此动画占用较多资源，可能会出现停滞。",
+    "It is off by default. To enable it, go to": "默认关闭。请在以下位置启用",
+    "Settings > Various settings > Ignition Animation": "设置 > 其他设置 > 点火动画",
+    "OPF total mass": "OPF 总质量",
+    "Engine type": "发动机类型",
+    "Layout": "布局",
+    "Diagnostic readings": "诊断读数",
+    "All attempted readings succeeded.": "所有已尝试的读取均成功。",
+    "No readings attempted yet.": "尚未尝试读取。",
+    "EGR bypass": "EGR 旁通",
+    "EGR outlet temperature": "EGR 出口温度",
+    "Send me this photos if you have troubles with readings": "读数有问题时，请将此页照片发给我。",
+    "Issues?": "问题？",
+    "Control unit": "控制单元",
+    "Unavailable": "不可用",
+    "Invalid reply": "响应无效"
   }
 }

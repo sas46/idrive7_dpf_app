@@ -1,3 +1,11 @@
+## 0.2.6 — Diagnostic readings and petrol monitoring
+
+- Added **Issues?** to both Overview pages and **Diagnostic readings** above QR log in Settings. The scrollable report lists failed requests, UDS or OBD identifiers, available negative response codes and controller identification. Diesel coverage includes history, EGR and glow plugs.
+- Expanded read-only petrol mappings across five DME families. Added controller-specific lambda, OPF temperature, adapted total mass, regeneration distance and interval, injection duration and eVANOS targets. Added OBD PID 34 as a fallback for sensor 1 where supported.
+- Kept measured and modeled filter temperatures distinct. Aligned the OPF status and Issues? button with the footer while preserving the bank selector.
+- Moved Ignition below VANOS. Ignition animation now defaults to off and shows instructions when disabled. Animation speed no longer scales with RPM.
+- Updated Italian and Simplified Chinese translations and added tests for diagnostic reports, navigation, decoding and rendering.
+
 ## 0.2.5 — Home widgets and lower background activity
 
 ### iDrive 7 Home widgets

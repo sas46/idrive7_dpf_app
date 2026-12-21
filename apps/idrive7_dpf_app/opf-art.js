@@ -132,7 +132,7 @@ function thumbnail(load,heat) {
 }
 
 function caption(cv, P, x, y, label, value, unit, decimals) {
-    const n = isNum(value) ? value.toFixed(decimals) : '--', u = ' ' + unit;
+    const n = isNum(value) ? value.toFixed(decimals).replace(/^-0$/, '0') : '--', u = ' ' + unit;
     const valueWidth = cv.textWidth(n, 34, { font: 'light' });
     const left = x - (valueWidth + cv.textWidth(u, 18)) / 2;
     cv.text(label, x, y, 19, P.dim, { align: 'center' });
@@ -160,7 +160,8 @@ function drawDpf(cv, P, x0, y0, s, zoom=1) {
     leader([[370, 294], [274, 294], [261, 262]], [261, 262]);
     leader([[370, 294], [467, 294], [480, 262]], [480, 262]);
 
-    caption(cv, P, x0 + 130*zoom, y0 + 22*zoom, 'Before OPF', s.T(s.tDpf), s.tUnit, 0);
+    caption(cv, P, x0 + 130*zoom, y0 + 22*zoom, isNum(s.filterTemp)?'OPF temperature':isNum(s.substrate)?'Modeled OPF temperature':'Before OPF',
+        s.T(isNum(s.filterTemp)?s.filterTemp:isNum(s.substrate)?s.substrate:s.tDpf), s.tUnit, 0);
     caption(cv, P, x0 + 370*zoom, y0 + 22*zoom, 'Soot', s.soot, 'g', 1);
     caption(cv, P, x0 + 610*zoom, y0 + 22*zoom, 'Ash', s.ash, 'g', 1);
     const dp = isNum(s.dp) ? s.dp.toFixed(0) : '--';

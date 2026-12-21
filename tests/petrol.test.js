@@ -38,6 +38,12 @@ async function test(){
  assert.deepEqual(calls,[0,12]);assert.equal(p.snapshot().rpm,2000);
  lost=true;time+=16000;assert(!p.snapshot().rpm);
  await p.poll(()=>true,['timing']);assert.equal(p.snapshot().rpm,null);
+ const wide=create({diag:{physical:async(ecu,sid,q)=>{
+    if(sid===34)return [98,241,80,1,2,3];
+    return {0:[65,0,0,0,0,1],32:[65,32,0,0,16,0],52:[65,52,128,0,0,0]}[q[0]];
+ }}},()=>time);
+ await wide.poll(()=>true,['lambda']);
+ assert.equal(wide.snapshot().lambda,1);
  const req=createRequest({app:{},settings:{get:()=> 'petrol'}},null,()=>0,{},()=>{});
  assert.equal(await req.send({variant:0x0f267c,lock:0,regenReq:0},()=>true),'Vehicle request unavailable');
  console.log('Petrol isolation, OBD support, loss, stops, OPF history and 720 degree cycle OK');
@@ -72,3 +78,41 @@ function overviewGauge(){
  }finally{[id7.card,id7.value,id7.slantBar,art.drawDpf]=saved;}
 }
 overviewGauge();
+
+function readingReport(){
+ const {open}=require(app+'/reading-report');
+ const ctx={settings:{get:()=> 'B58'},petrol:true,demo:true,raw:{}};
+ let failures=true;
+ ctx.previewFailures=()=>failures;
+ const sheet=open(ctx);
+ assert(!sheet.rows().some(r=>r.kind==='toggle'));
+ assert(sheet.rows()[0].label.startsWith('Send me this photos'));
+ assert(sheet.rows()[1].value.includes('B58'));
+ const r=new (require(app+'/kit/record').Recorder)(1600,520,{textScale:1});
+ const theme=require(app+'/id7').palette('red');
+ sheet.draw(r,theme);
+ sheet.scroll(1000);
+ assert(!sheet.top());
+ sheet.move(-40);
+ assert(sheet.top());
+ assert.equal(sheet.press(),'close');
+ assert(sheet.rows().some(r=>r.value==='UDS 22 55C8'));
+ failures=false;
+ assert(sheet.rows().some(r=>r.label==='All attempted readings succeeded.'));
+ ctx.demo=false;
+ assert.equal(open(ctx).rows()[3].label,'No readings attempted yet.');
+ ctx.raw={F150:{value:'DME8FF_R',index:0xf26b4},'452B':{key:'inTarget',value:null},'5444':{key:'soot',value:0}};
+ const rows=open(ctx).rows();
+ assert.equal(rows.length,4);
+ assert(rows[2].value.includes('DME8FF_R')&&rows[2].value.includes('0F26B4'));
+ assert.equal(rows[3].value,'UDS 22 452B');
+ const diesel=open({settings:{get:()=> '4'},petrol:false,variant:0x0F267C,
+    cfg:{tDpf:[{did:'434A'}],history:['44D1','44D2']},names:{tDpf:'Before DPF'},glow:{},egr:{bypass:{did:'5042'}},
+    rd:{key:c=>c.did,raws:{'434A':{ok:true},'44D1':{ok:false,why:'no reply'},'44D2':{ok:false,why:'',bytes:''},'5042':{ok:false,bytes:'7F 22 31'}}}});
+ assert(diesel.rows()[1].value.includes('B47'));
+ assert(diesel.rows()[2].value.includes('D83BX7C0'));
+ assert.equal(diesel.rows().length,5);
+ assert.equal(diesel.rows()[3].value,'UDS 22 44D1');
+ assert.equal(diesel.rows()[4].reason,'NRC 31');
+}
+readingReport();

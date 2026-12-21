@@ -50,6 +50,12 @@ async function run() {
         draws.length = 0;
     }
     only('overview');
+    await d.pageTargets.find(t=>t.key==='issues').run();
+    assert.equal(d.sheet.title,'Diagnostic readings');
+    assert.equal(d.sheetTargets[0].act(),'close');
+    d.closeSheet();
+    await delay(120);
+    only('overview');
     assert.strictEqual(d.tabInfo.tabs[1],'3D VIEW');
     for (const [index,key] of [[0,'drawDpf'],[1,'drawGlowPlugs'],[2,'drawEgr']]) {
         if (!index) await d.onTab(1);

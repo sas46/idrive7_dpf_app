@@ -424,7 +424,9 @@ mgu.run({
             }
         }
         // Only the PC emulator supplies this hook. Never forward demo controls to diagnostics.
+        let previewFailures=false;
         if (ctx.dpfPreview) ctx.dpfPreview((action, speed, options) => {
+            if(action==='readingFailures'){previewFailures=options===true;return;}
             if(action==='petrol'){if(petrol())petrolView().controls(options);return;}
             if(petrol())return;
             if (action === 'conditions') {
@@ -888,6 +890,23 @@ mgu.run({
         refreshForeground();
         const installer = require('./cluster-install').installRow();
         ctx.settingsRow(installer);
+        function diagnosticReadings(){
+            return require('./reading-report').open({
+                settings, petrol:petrol(), demo:settings.get('demo')==='on', previewFailures:()=>previewFailures,
+                raw:petrolReader ? petrolReader.snapshot().raw : {},
+                rd, cfg, names:NAMES, egr:egr.signals, glow:require('./glow-data').signals,
+                variant:fail.variant?null:live.variant
+            });
+        }
+        ctx.settingsRow({label:'Diagnostic readings',value:'UDS / OBD',open:diagnosticReadings});
+        function issuesButton(cv,P){
+            if(!cv.own||!display||!display.openSheet)return;
+            const x=cv.w-210,y=petrol()?465:419,w=170;
+            cv.roundRect(x,y,w,48,5,'#191d23');
+            cv.fillRect(x+4,y+45,w-8,3,P.accent);
+            cv.text('Issues?',x+w/2,y+32,22,P.text,{align:'center'});
+            cv.target(x,y,w,48,()=>{display.openSheet(diagnosticReadings());},'issues');
+        }
         settings.onChange((key, on) => { if (key === 'clusterEnabled' && on) installer.refresh(); });
         ctx.settingsRow({group:installer.group,first:true,label:'Cluster Render status',value:()=>cluster.status()});
         function pages() {
@@ -929,6 +948,7 @@ mgu.run({
                 setGlowOpen(false); setEgrOpen(false);
                 petrolPageVisible=true;
                 animatedFlow=petrolView().draw(cv,P,currentPage,render,T,tU,distance,distanceUnit);
+                if(currentPage==='Overview')issuesButton(cv,P);
                 if(cv.chrome)G.frame(cv,P,tabs,page,[d.demo&&{text:'DEMO'}]);
                 else if(d.demo)ID7.pill(cv,P,width-40,9,'DEMO');
                 return ui.image('MAIN_GFX',cv);
@@ -971,6 +991,7 @@ mgu.run({
                 resetForce();
                 [drawOverview, drawLive, drawHistory][PAGES.indexOf(currentPage)](cv, P, d, render);
             }
+            if(currentPage==='Overview')issuesButton(cv,P);
             if (threeD && shift) cv.xf();
             if (cv.chrome) {
                 // full-screen layout: the kit's header with the pages as tabs
