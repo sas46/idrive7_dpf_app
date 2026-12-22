@@ -404,7 +404,15 @@ Keep the English key exactly as written, including spaces and punctuation. Some 
 | `If you have troubles/errors scan the QR Code here` | Diagnostic readings → QR button |
 | `Regeneration status unavailable` | Petrol → Overview |
 | `Last valid reading` | Petrol → Overview |
-| `Check sensor` | Settings → Diagnostic readings |
+| `Possible placeholder value` | Settings → Diagnostic readings |
+| `Repeated NRC 31` | Settings → Diagnostic readings |
+| `Read once` | Petrol → Live Data |
+| `Audio Notification Settings` | Settings → Instrument cluster → Audio Notification Settings |
+| `Zoom` | Settings → Instrument cluster → Position with Assisted Driving View |
+| `Audio Notification` | Settings → Instrument cluster → Audio Notification |
+| `Gong requested` | Settings → Instrument cluster → Audio Notification |
+| `Audio unavailable` | Settings → Instrument cluster → Audio Notification |
+| `Injection duration target` | Petrol → Live Data |
 | `Check readings` | Settings → Diagnostic readings |
 | `Plain text QR` | Settings → Diagnostic readings |
 | `Copy via email draft` | Settings → Diagnostic readings |

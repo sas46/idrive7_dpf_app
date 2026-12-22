@@ -1,3 +1,11 @@
+## 0.2.9 — Audio alerts and OPF diagnostics
+
+- Added optional BMW gong support with master and per-stage ON/OFF buttons. All four settings default to ON. Audio works independently of Cluster Render.
+- Added two-second test sequences for audio, KOMBI and Assisted Driving View. Saved card zoom ranges from 60% to 140%. Reset restores X 1244, Y 100 and 100% zoom.
+- Moved 54B6 and 54B7 to manual checks on F150 0F26B4. Added separate OPF outlet temperatures and injection duration targets for supported controllers.
+- Expanded raw UDS coverage in diagnostic QR reports and clarified repeated NRC 31 responses and possible placeholder readings.
+- Updated Italian and Simplified Chinese translations and the KOMBI screenshot.
+
 ## 0.2.8 — OPF readings and Assisted Driving View
 
 - Added experimental iDrive 7 KOMBI routing for visible Assisted Driving View, a timed panel card, a live positioning test and saved X/Y coordinates.

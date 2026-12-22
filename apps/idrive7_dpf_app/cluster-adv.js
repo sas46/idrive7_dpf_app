@@ -2,7 +2,7 @@
 const {t}=require('./kit/i18n');
 const {pill}=require('./kit/sheet');
 const {Canvas}=require('./kit/canvas');
-const W=352,H=400,DEFAULT={x:1404,y:140};
+const W=352,H=400,DEFAULT={x:1244,y:100,zoom:100};
 const title='Position with Assisted Driving View';
 
 // Cluster Render src/slots.cpp table_text / rows_text. A parked scene (map 3)
@@ -17,10 +17,16 @@ function supported(cr){
 function clamp(p){
     // Confine calibration to the right of the panel, away from speed and warning strips.
     const limit=(v,min,max,base)=>Number.isFinite(v)?Math.max(min,Math.min(max,Math.round(v))):base;
-    return {x:limit(p.x,1100,1920-W,DEFAULT.x),y:limit(p.y,60,720-H-60,DEFAULT.y)};
+    const zoom=limit(p.zoom,60,140,100);
+    const w=Math.round(W*zoom/100),h=Math.round(H*zoom/100);
+    return {x:limit(p.x,1100,1920-w,DEFAULT.x),y:limit(p.y,60,720-h-60,DEFAULT.y),zoom};
 }
 function position(settings){return clamp(settings.get('advPosition')||DEFAULT);}
-function coordinates(p){return 'X  '+p.x+'     Y  '+p.y;}
+function bounds(settings){
+    const {x,y,zoom}=position(settings);
+    return {x,y,w:Math.round(W*zoom/100),h:Math.round(H*zoom/100)};
+}
+function coordinates(p){return 'X  '+p.x+'     Y  '+p.y+'     '+p.zoom+'%';}
 function lines(cv,label){
     const words=label.includes(' ')?label.split(' '):Array.from(label);
     const sep=label.includes(' ')?' ':'';
@@ -49,16 +55,16 @@ function frame(state,label,color,icon,test){
 function row(group,settings,cluster){
     return {group,last:true,label:title,value:()=>coordinates(position(settings)),open(){
         let focus=0,step=10;
-        function shift(dx,dy){
+        function shift(dx,dy,dz=0){
             const p=position(settings);
-            settings.set('advPosition',clamp({x:p.x+dx*step,y:p.y+dy*step}));
+            settings.set('advPosition',clamp({x:p.x+dx*step,y:p.y+dy*step,zoom:p.zoom+dz}));
             cluster.movePanel();
         }
         const stop=()=>cluster.positionTest(false);
         const back=()=>{stop();return 'close';};
         const directions={N:[0,-1],W:[-1,0],E:[1,0],S:[0,1]};
         const actions=[()=>cluster.positionTest(!cluster.testing()),()=>{step=step===10?1:10;},
-            ()=>{settings.set('advPosition',DEFAULT);cluster.movePanel();},back];
+            ()=>{settings.set('advPosition',DEFAULT);cluster.movePanel();},()=>shift(0,0,-10),()=>shift(0,0,10),back];
         return {back,onClose:stop,top:()=>false,
             tilt(key){const dir=directions[key];if(!dir)return false;shift(...dir);return true;},
             move(d){focus=Math.max(0,Math.min(actions.length-1,focus+d));},
@@ -71,10 +77,12 @@ function row(group,settings,cluster){
                     pill(r,p,cx-w/2,cy-h/2,w,h,label,focus===i);
                     hits.push({x:cx-w/2,y:cy-h/2,w,h,act:actions[i]});
                 };
-                button(r.w-130,62,165,52,'Back',3);
-                button(x,286,166,72,'Reset',2);
+                button(r.w-130,62,165,52,'Back',5);
+                button(x,242,166,72,'Reset',2);
+                button(x-108,445,194,58,t('Zoom')+' -',3);
+                button(x+108,445,194,58,t('Zoom')+' +',4);
                 for(const key of Object.keys(directions)){
-                    const [dx,dy]=directions[key],cx=x+dx*165,cy=286+dy*120;
+                    const [dx,dy]=directions[key],cx=x+dx*165,cy=242+dy*104;
                     r.roundRect(cx-65,cy-43,130,86,16,'#222830');
                     for(const sign of [-1,1])r.line(cx+dx*10,cy+dy*10,cx-dx*8+sign*dy*18,cy-dy*8+sign*dx*18,4,p.text);
                     hits.push({x:cx-65,y:cy-43,w:130,h:86,act:()=>shift(dx,dy)});
@@ -93,4 +101,4 @@ function row(group,settings,cluster){
         };
     }};
 }
-module.exports={W,H,active,supported,position,row,frame};
+module.exports={W,H,active,supported,position,bounds,row,frame};

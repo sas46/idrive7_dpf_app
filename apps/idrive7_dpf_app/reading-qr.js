@@ -2,7 +2,7 @@
 const qr=require('./kit/qr');
 const {pill}=require('./kit/sheet');
 
-// Plain text for a phone's Copy action. Include only the temperature frames selected by reading-report.
+// Plain text for a phone's Copy action. Include only the verified measurement frames selected by reading-report.
 function text(rows){
     const lines=['DPF/OPF Monitor '+require('./kit/app-spec.json').version];
     for(const row of rows.slice(1)){

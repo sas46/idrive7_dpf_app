@@ -1,7 +1,7 @@
 {
   "id": "idrive7_dpf_app",
   "title": "DPF/OPF Monitor",
-  "version": "0.2.8",
+  "version": "0.2.9",
   "screens": [
     {
       "name": "MAIN",
@@ -794,6 +794,11 @@
   "loggingId": "DPF1",
   "iconGlyph": "DPF",
   "signals": {
+    "de.bmw.infotainment.gp.gongplayer.IGPCommand": {
+      "_optional": "BMW regeneration gong",
+      "_instances": "1",
+      "_methods": ["requestGong"]
+    },
     "com.harman.infotainment.systemfunctions.tasu.tasu.InternalTasu": {
       "_instances": "SystemFunctionsInternalTasuInst1",
       "_methods": [

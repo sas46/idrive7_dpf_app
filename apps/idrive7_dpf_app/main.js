@@ -71,6 +71,7 @@ mgu.run({
         const mono = () => { const h = process.hrtime(); return h[0] * 1000 + h[1] / 1e6; };   // steady clock (the wall clock jumps at start-up)
         const t0 = mono();
         const cluster = new Notifications(settings, log, mono);
+        const audio = require('./audio-notification').create(settings,ctx.signals,log,mono);
         // Test notifications are user-triggered; do not gate them on vehicle speed.
         const stationary = () => true;
         settings.onChange((k,v) => { if(k==='clusterTest') { cluster.test(!!v); log.info('cluster: test '+(v?'enabled':'disabled')+' by user'); } });
@@ -346,7 +347,7 @@ mgu.run({
             };
             log.info('regeneration ' + how + ': ' + JSON.stringify(entry));
             if (r.demo) return;
-            if (how === 'completed' && at.distSince && at.distSince > r.endedAt && !fail.distSince && !fail.regenReq && at.regenReq && mono()-at.regenReq < 15000) cluster.complete();
+            if (how === 'completed' && at.distSince && at.distSince > r.endedAt && !fail.distSince && !fail.regenReq && at.regenReq && mono()-at.regenReq < 15000) { audio.update('completed'); cluster.complete(); }
             store.log.unshift(entry);
             store.log.length = Math.min(store.log.length, 30);
             if (how === 'completed' && G.isNum(r.sootStart) && r.sootStart > 5) {
@@ -367,7 +368,11 @@ mgu.run({
                 if(!snap.demo && mono()-coolantAt<10000 && !G.isNum(sample.coolant))sample.coolant=coolant;
                 if(visible)petrolView().tick(sample,foreground);
                 if(!snap.demo){
-                    try {cluster.updatePetrol(require('./opf-status').state(sample),sample.opfTimestamp);}
+                    try {
+                        const status=require('./opf-status').state(sample);
+                        audio.petrol(status,sample.opfTimestamp);
+                        cluster.updatePetrol(status,sample.opfTimestamp);
+                    }
                     catch(e){cluster.close();log.warn('OPF notification: '+e);}
                 }
                 return;
@@ -382,6 +387,8 @@ mgu.run({
             const state = regenerationState(d.regenReq, d.stateTemp, d.active);
             const active = state === 'running' && (d.demo || d.active || (!fail.regenReq && link.available));
             if (regen && regen.demo !== d.demo) regen = null;           // switched between demo and the car
+            // A brief drop out of running is still part of the same cycle until finish().
+            if (!d.demo && link.ready && link.available && (!regen || active)) audio.update(state);
             if (active && !regen) {
                 regen = { t0: mono(), date: Date.now(), sootStart: d.soot, peakT: d.tDpf, demo: d.demo };
                 log.info('regeneration started at ' + G.fmt(d.soot, 1) + ' g soot (request ' + d.regenReq + ')');
@@ -460,6 +467,7 @@ mgu.run({
         settings.onChange(k=>{
             if(!['engineProfile','demo','sparkLayout'].includes(k))return;
             if(k==='engineProfile'){readGlow=readEgr=glowSample=egrSample=null;}
+            if(k==='engineProfile')audio.reset();
             session++;petrolReader=null;liveTraces.clear();liveGroup=0;
             if(petrolUI)petrolUI.reset();
             regen=null;demo=null;demoVals=null;trace.length=0;
@@ -910,8 +918,9 @@ mgu.run({
             cv.target(x,y,w,48,()=>{display.openSheet(diagnosticReadings());},'issues');
         }
         settings.onChange((key, on) => { if (key === 'clusterEnabled' && on) installer.refresh(); });
+        ctx.settingsRow(audio.row(installer.group));
         ctx.settingsRow(require('./cluster-adv').row(installer.group,settings,cluster));
-        settings.onChange((key,on)=>{if(key==='clusterEnabled'&&!on)cluster.close();});
+        settings.onChange((key,on)=>{if(key==='clusterEnabled'){if(!on)cluster.close();else if(settings.get('clusterTest'))cluster.test(true);}});
         ctx.settingsRow({group:installer.group,first:true,label:'Cluster Render status',value:()=>cluster.status()});
         function pages() {
             const tabs = PAGES.slice();

@@ -1,17 +1,13 @@
-# DPF/OPF Monitor v0.2.8 — OPF Readings & Assisted Driving View
+# DPF/OPF Monitor v0.2.9 — Audio Alerts & OPF Diagnostics
 
-### KOMBI notifications on iDrive 7
-- With a compatible Cluster Render, notifications move to a timed card on the right when Assisted Driving View is visible. Ongoing alerts return to the map when it closes.
-- While parked, open **Settings → Instrument cluster notification settings → Position with Assisted Driving View**. Use **Test ON/OFF**, the arrows or the iDrive controller to adjust X/Y in 1 or 10 px steps.
+### Regeneration alerts
+- On compatible head units, the BMW gong is enabled by default. Choose which stages to hear under **Settings → Instrument cluster notification settings → Audio Notification Settings**.
+- Audio, KOMBI and Assisted Driving View tests cycle through **Requested → In progress → Completed** every two seconds. Test while parked.
+- Adjust the Assisted Driving View card from 60% to 140%. **Reset** restores X 1244, Y 100 and 100% zoom. Existing positions are preserved.
 
-**Experimental:** Automatic switching has been tested with a simulated renderer. The card may briefly cover the BC widget. Its initial position still needs in-car validation.
+### OPF readings and diagnostic reports
+- On B58 controllers with F150 `0F26B4`, automatic polling skips `54B6` and `54B7`. Use **Live Data → OPF → Read once** with raw replies enabled to check them manually.
+- The filter view shows outlet temperature when available. Injection duration targets are labelled separately from measured values.
+- Diagnostic QR reports include more raw UDS replies. Updated Italian and Simplified Chinese translations.
 
-### Petrol monitoring
-- OPF views prioritize internal filter temperature and identify the source of alternative readings. Unsupported fields are hidden.
-- A brief timeout can retain the last valid reading until it expires. Three consecutive NRC 31 replies pause that identifier for the session.
-- VANOS now shows actual minus target deviations when units match. Removed the valve overlap readout and diagram.
-
-### Diagnostic reports
-- Petrol QR reports include per-identifier response counts and raw OPF temperature samples.
-- If scanning opens a search, select **Copy via email draft** and scan again. Copy the text from the draft and discard it without sending.
-- Updated Italian and Simplified Chinese translations.
+**Compatibility** — Audio works independently of Cluster Render. Gong availability depends on the head unit. Petrol alerts require explicit ECU regeneration signals, which remain unverified on `0F26B4`.

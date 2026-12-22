@@ -127,7 +127,7 @@ function readingReport(){
  assert.equal(rows[3].value,'UDS 22 452B');
  const diesel=open({settings:{get:()=> '4'},petrol:false,variant:0x0F267C,
     cfg:{tDpf:[{did:'434A'}],history:['44D1','44D2']},names:{tDpf:'Before DPF'},glow:{},egr:{bypass:{did:'5042'}},
-    rd:{key:c=>c.did,raws:{'434A':{ok:true},'44D1':{ok:false,why:'no reply'},'44D2':{ok:false,why:'',bytes:''},'5042':{ok:false,bytes:'7F 22 31'}}}});
+    rd:{key:c=>c.did,raws:{'434A':{ok:true,bytes:'62 43 4A 01 02'},'44D1':{ok:false,why:'no reply'},'44D2':{ok:false,why:'',bytes:''},'5042':{ok:false,bytes:'7F 22 31'}}}});
  assert(diesel.rows()[1].value.includes('B47'));
  assert(diesel.rows()[2].value.includes('D83BX7C0'));
  assert.equal(diesel.rows().length,5);
@@ -136,7 +136,7 @@ function readingReport(){
  const diagnostic=qr.text(diesel.rows());
  assert(diagnostic.includes('D83BX7C0')&&diagnostic.includes('0F267C'));
  assert(diagnostic.includes('UDS 22 5042')&&diagnostic.includes('NRC 31'));
- assert(!diagnostic.includes('434A')&&!diagnostic.includes('44D2'));
+ assert(diagnostic.includes('434A RAW 62 43 4A 01 02')&&!diagnostic.includes('44D2'));
 }
 readingReport();
 
@@ -151,6 +151,28 @@ async function opfReport(){
         data[k]=0;
         assert.equal(temperatureKey(data),k);
     }
+ }
+ for(const dual of [false,true]){
+    const sent=[];
+    const r=create({diag:{physical:async(addr,sid,q)=>{
+        const id=q[0]*256+q[1];
+        if(id===0xf150)return [98,...q,15,38,180];
+        sent.push(id);
+        if(id===0x50d0)return [98,...q,0,0,0,4];
+        if(id===0x55ce)return [98,...q,0x13,0x3c];
+        return [127,34,49];
+    }}},()=>1000,()=>dual);
+    await r.poll(()=>true,['substrate','before','verifyOpf','injection','injectionTarget','outlet']);
+    assert.equal(sent.length,4);
+    assert(sent.includes(0x54b6)&&sent.includes(0x54b7)===!dual);
+    assert.equal(r.snapshot().injectionTarget,4);
+    assert.equal(r.snapshot().injection,null);
+    sent.length=0;
+    await r.poll(()=>true,['substrate','before','outlet']);
+    assert.deepEqual(sent.sort(),dual?[0x55ce,0x55d1]:[0x55ce]);
+    assert(Math.abs((dual?r.snapshot().banks[0]:r.snapshot()).outlet-219.26)<.001);
+    const payload=qr.text(report({settings,petrol:true,raw:r.snapshot().raw}));
+    assert(payload.includes('50D0 Injection duration target RAW 62 50 D0 00 00 00 04'));
  }
  for(const rate of [1,2,5,10]){
     let now=0;
@@ -167,13 +189,13 @@ async function opfReport(){
         if(now===rate*1000){
             const raw=reader.snapshot().raw;
             const rows=report({petrol:true,raw,settings});
-            assert.equal(rows.length,5);
+            assert.equal(rows.length,4);
             const payload=qr.text(rows);
-            assert(payload.includes('54B6 Modeled OPF temperature - NRC 31'));
-            assert(payload.includes('54B7 Before OPF - NRC 31'));
+            assert(payload.includes('manual only: 54B6 54B7'));
+            assert(!raw['54B6']&&!raw['54B7']);
             assert(payload.includes('579B Internal OPF temperature RAW 62 57 9B 1E 34'));
             assert(payload.includes('55C8 OPF inlet sensor RAW 62 55 C8 1E 34'));
-            assert(!payload.includes('62 54 44'));
+            assert(payload.includes('62 54 44')&&payload.includes('55CE After OPF RAW 62 55 CE'));
             qr.encode(rows);
         }
     }

@@ -11,6 +11,12 @@ function dieselEcu(index){
     return {d83:'D83BX7C0',d94:'D94BX7A0'}[family];
 }
 
+// Only allow positive service 22 replies for known measurement DIDs.
+function positive(id,bytes,size){
+    return /^[0-9A-F]{4}$/.test(id)&&id!=='F190'&&typeof bytes==='string'&&
+        /^62(?: [0-9A-F]{2}){3,66}$/.test(bytes)&&bytes.slice(3,8).replace(' ','')===id&&
+        (size==null||bytes.split(' ').length===size+3);
+}
 function report(ctx,simulate){
     const {settings,petrol,demo,rd,cfg,names,glow,egr}=ctx;
     const test=demo&&petrol&&!simulate&&ctx.previewOpf;
@@ -50,22 +56,26 @@ function report(ctx,simulate){
         }else attempts=1;
     }else if(petrol){
         const labels=require('./petrol').names;
-        // Export only the last successful OPF temperature frames for this ECU.
-        const {maps,second,temperatures}=require('./petrol-dids');
+        const {maps,second,manualOnly}=require('./petrol-dids');
         const replies=[],stats=[];
         const interval=test?test.rate:settings.get('rate');
         if(Number.isFinite(interval))replies.push('Polling '+interval+' s');
+        if(raw.F150&&Number.isInteger(index)&&positive('F150',raw.F150.bytes,3))
+            replies.push('UDS 22 F150 RAW '+raw.F150.bytes);
+        if(manualOnly(index,'substrate')){
+            const ids=ctx.settings.get('dualOpf')?['54B6']:['54B6','54B7'];
+            replies.push('Profile 0F26B4 manual only: '+ids.join(' '));
+        }
         for(const id of Object.keys(raw)){
             const r=raw[id];
             if(r.bank&&!(test?test.dual:settings.get('dualOpf')))continue;
             const spec=(r.bank&&ecu==='DME8FF_R'?second:maps[ecu]||{})[r.key];
             const last=r.last||r;
             const valid=spec&&spec.id.toString(16).toUpperCase()===id;
-            if(valid&&(temperatures.includes(r.key)||r.value==null)&&Number.isFinite(last.value)&&
-               /^62 [A-F0-9]{2} [A-F0-9]{2} [A-F0-9]{2} [A-F0-9]{2}$/.test(last.bytes)&&
-               last.bytes.slice(3,8).replace(' ','')===id){
+            if(valid&&positive(id,last.bytes,spec.size)){
+                const value=Number.isFinite(last.value)?Number(last.value.toFixed(4)):last.value;
                 replies.push('UDS 22 '+id+' '+labels[r.key]+(r.bank?' B2':'')+' RAW '+last.bytes+
-                    ' = '+Number(last.value.toFixed(2))+' '+(r.unit==='°C'?'C':r.unit)+(r.seconds!=null?' age '+r.seconds+' s':'')+
+                    ' = '+value+(r.unit?' '+(r.unit==='°C'?'C':r.unit):'')+(r.seconds!=null?' age '+r.seconds+' s':'')+
                     (r.suspect?' CHECK repeated 0A AB':''));
             }
             if(r.ok!=null&&(valid||/^[0-9A-F]{2}$/.test(id))){
@@ -75,12 +85,14 @@ function report(ctx,simulate){
             const label=r.key==='support'?'OBD':r.key==='distance'?'Since regeneration':labels[r.key]||r.key;
             if(r.key==='variant'&&Number.isInteger(index)){attempts++;continue;}
             check(r.bank?t(label)+' B2':label,id,!r.suspect&&r.value!=null&&r.value!=='--',r.bytes);
-            if(r.suspect&&!r.held)rows[rows.length-1].reason='Check sensor';
+            if(r.suspect&&!r.held)rows[rows.length-1].reason='Possible placeholder value';
+            if(r.retry===Infinity&&r.streak>=3)rows[rows.length-1].reason='Repeated NRC 31';
             if(r.held)rows[rows.length-1].reason=t('no reply')+' · '+r.seconds+' s';
         }
         if(stats.length)replies.push('ID OK/NoReply/NRC31/Other',...stats);
         if(replies.length)rows[2].replies=replies;
     }else{
+        const positives=new Map();
         const aux={valve:'EGR valve',bypass:'EGR bypass',outlet:'EGR outlet temperature',
             coolant:'Engine coolant',count:'Cylinders',state:'DDE state',power:'Measured power',
             draw:'Power draw',target:'Target temperature',shared:'Shared temperature'};
@@ -90,6 +102,10 @@ function report(ctx,simulate){
                 // DidReader creates an empty record before awaiting the transport.
                 return r&&(r.ok||r.bytes||r.why);
             });
+            for(const c of tried){
+                const r=rd.raws[rd.key(c)];
+                if(c.did&&r.ok&&positive(c.did,r.bytes))positives.set(c.did,'UDS 22 '+c.did+' RAW '+r.bytes);
+            }
             if(tried.some(c=>rd.raws[rd.key(c)].ok)){attempts++;return;}
             for(const c of tried){
                 const label=labelOverride||names[key]||aux[key]||t('Cylinder')+' '+(Number(key.slice(4))+1);
@@ -99,6 +115,7 @@ function report(ctx,simulate){
         for(const k of Object.keys(names))inspect(k,cfg[k]||[]);
         (cfg.history||[]).forEach((did,i)=>inspect('history',[{did}],t('History')+' '+(i+1)));
         for(const signals of [egr,glow])for(const k of Object.keys(signals))inspect(k,[signals[k]]);
+        if(positives.size)rows[2].replies=Array.from(positives.values());
     }
     if(rows.length===3)rows.push({label:attempts?'All attempted readings succeeded.':'No readings attempted yet.'});
     return rows;
@@ -138,7 +155,7 @@ function open(ctx){
                 r.text(data[i].label,48,y,21,p.dim);
                 r.text(data[i].value,345,y,22,p.text);
             }
-            if(data[3].value)r.text(t(data.some(row=>row.reason==='Check sensor')?'Check readings':'Unavailable')+'   '+count,right,135,20,p.dim,{align:'right'});
+            if(data[3].value)r.text(t(data.some(row=>row.reason==='Possible placeholder value')?'Check readings':'Unavailable')+'   '+count,right,135,20,p.dim,{align:'right'});
             r.fillRect(44,top-5,right-44,2,p.sel||p.accent);
             r.clip(0,top,r.w,viewport);
             for(let i=Math.floor(offset/height);i<count&&i*height<offset+viewport;i++){
@@ -146,7 +163,9 @@ function open(ctx){
                 r.text(row.label,48,y+22,21,p.text);
                 if(row.value){
                     r.text(row.value,Math.round(r.w*.61),y+22,21,p.text,{font:'bold'});
-                    r.text(row.reason,right,y+22,20,p.dim,{align:'right'});
+                    const review=row.reason==='Possible placeholder value';
+                    const refused=row.reason==='Repeated NRC 31'||row.reason==='NRC 31';
+                    r.text(row.reason,right,y+22,20,review?p.warn:refused?p.dim:p.text,{align:'right'});
                 }
                 r.fillRect(44,y+height-1,right-44,1,'#292d32');
             }

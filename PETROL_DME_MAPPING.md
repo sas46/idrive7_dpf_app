@@ -35,6 +35,12 @@ The existing CDS engine coolant signal is used when fresh and no PID value is av
 
 The local ISTA Ecu/T_GRTB.prg table ZUORDNUNGSTABELLEUDS maps address 12 and F150 to the following families. Sources are the matching PRGs, SG_FUNKTIONEN and linked RES tables (DID_FUNKTIONEN for DME9X2). The original entries follow the offline definitions. Additional sources and exceptions are listed below. All rows remain vehicle unverified.
 
+### 0.2.9 — controller-specific OPF checks
+
+On F150 0F26B4 only, 54B6 and 54B7 returned repeated NRC 31 in field reports. Normal polling omits both. Live Data → OPF in raw mode offers a one-shot check, with 54B7 omitted for two filters. 579B remains preferred. Repeated 55C8 values are marked as possible placeholders. DME8FF_R names 55CE as the sensor after OPF bank 1 and 55D1 as bank 2. A positive reply confirms availability only. Verify outlet temperatures on the vehicle.
+
+Offline ISTA SG_FUNKTIONEN and RES tables distinguish measured injection pulse duration (50CF on DME8FF_R, 50A9 on DME98_R) from the target (50D0 and 50B7 respectively). Both use signed four-byte big-endian milliseconds. A target is always labelled separately. 50A9 on DME8FF_R describes catalyst heating.
+
 ### Reading quality in 0.2.8
 
 The first choice is internal temperature, followed by enabled modeled temperature, then upstream readings. Three successful 55C8 samples of 0A AB with a changing fresh internal or modeled reference trigger a review flag. This is a display heuristic, never a sensor fault determination. The original bytes remain in diagnostics. VANOS deviations are actual minus target only for matching °CA units and current replies.
@@ -79,6 +85,7 @@ F150 index 0F2422, 0F2424, 0F2426, 0F2427, 0F2428, 0F2429, 0F242A, 0F242C, 0F242
 | before | - | 54B7 | 5 | i16 | 0.1 | -273.14 | °C |
 | after | - | 54B8 | 5 | i16 | 0.1 | -273.14 | °C |
 | injection | - | 50CF | 7 | i32 | 1 | 0 | ms |
+| injectionTarget | - | 50D0 | 7 | i32 | 1 | 0 | ms |
 | lambda | - | 5889 | 5 | u16 | 0.000244140625 | 0 | λ |
 | filterTemp | 1 | 579B | 5 | i16 | 0.1 | -273.14 | °C |
 | total | 1 | 5448 | 5 | i16 | 0.0078125 | 0 | g |
@@ -111,6 +118,7 @@ F150 index 0F2E00
 | before | - | 54B7 | 5 | i16 | 0.1 | -273.14 | °C |
 | after | - | 54B8 | 5 | i16 | 0.1 | -273.14 | °C |
 | injection | - | 50A9 | 7 | i32 | 1 | 0 | ms |
+| injectionTarget | - | 50B7 | 7 | i32 | 1 | 0 | ms |
 | total | 1 | EF3F | 5 | i16 | 0.0078125 | 0 | g |
 | distance | - | EE2C | 7 | i32 | 0.001 | 0 | km |
 | lambda | - | 5889 | 5 | u16 | 0.000244140625 | 0 | λ |

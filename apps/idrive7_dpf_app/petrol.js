@@ -7,11 +7,12 @@ const groups={
  Combustion:'rpm engineLoad coolant oil lambda target timing rail cut heating cat',
  VANOS:'inActual inTarget inDev outActual outTarget outDev lift liftTarget pressure',
  'Air / Turbo':'air intake ambient boost boostTarget throttle wastegate flow',
- Ignition:'timing dwell injection rail railTarget target lambda knock misfire rough'
+ Ignition:'timing dwell injection injectionTarget rail railTarget target lambda knock misfire rough'
 };
-const names={before:'Before OPF',after:'After OPF',total:'OPF total mass',regen:'OPF regeneration status',variant:'DME',filterTemp:'Internal OPF temperature',soot:'OPF soot mass',calc:'Calculated soot mass',measured:'Measured soot mass',load:'OPF load',ash:'OPF ash mass',dp:'OPF differential pressure',back:'Exhaust backpressure',inlet:'OPF inlet sensor',outlet:'After OPF',substrate:'Modeled OPF temperature',flow:'Exhaust mass flow',inhibited:'Regeneration inhibited',rpm:'Engine speed',engineLoad:'Engine load',coolant:'Engine coolant',oil:'Oil temperature',lambda:'Lambda actual',target:'Lambda target',timing:'Ignition timing',rail:'Rail pressure (gauge)',cut:'Fuel cut-off',heating:'Catalyst heating',cat:'Catalyst temperature',inTarget:'Intake VANOS target',inActual:'Intake VANOS actual',outTarget:'Exhaust VANOS target',outActual:'Exhaust VANOS actual',inDev:'Intake deviation',outDev:'Exhaust deviation',lift:'Valvetronic lift',liftTarget:'Target lift',internal:'Internal EGR',residual:'Residual gas fraction',pressure:'Intake pressure (abs)',exhaust:'Exhaust manifold (abs)',air:'Air mass',intake:'Intake temperature',ambient:'Ambient pressure (abs)',boost:'Boost (relative)',boostTarget:'Target boost (relative)',throttle:'Throttle position',wastegate:'Wastegate position',dwell:'Coil dwell',injection:'Injection duration',railTarget:'Rail pressure target',knock:'Knock correction',misfire:'Misfire counter',rough:'Rough running',distance:'Since active regeneration',status:'OPF regeneration status'};
-const units={before:'C',after:'C',total:'g',filterTemp:'C',soot:'g',calc:'g',measured:'g',load:'%',ash:'g',dp:'mbar',back:'mbar',inlet:'C',outlet:'C',substrate:'C',flow:'kg/h',rpm:'rpm',engineLoad:'%',coolant:'C',oil:'C',timing:'°BTDC',rail:'bar',cat:'C',pressure:'kPa',exhaust:'kPa',air:'g/s',intake:'C',ambient:'kPa',boost:'kPa',boostTarget:'kPa',throttle:'%',wastegate:'%',dwell:'ms',injection:'ms',railTarget:'bar',knock:'°',inActual:'°CA',outActual:'°CA',inDev:'°CA',outDev:'°CA',inTarget:'°CA',outTarget:'°CA',lift:'mm',liftTarget:'mm',internal:'%',residual:'%'};
+const names={before:'Before OPF',after:'After OPF',total:'OPF total mass',regen:'OPF regeneration status',variant:'DME',filterTemp:'Internal OPF temperature',soot:'OPF soot mass',calc:'Calculated soot mass',measured:'Measured soot mass',load:'OPF load',ash:'OPF ash mass',dp:'OPF differential pressure',back:'Exhaust backpressure',inlet:'OPF inlet sensor',outlet:'After OPF',substrate:'Modeled OPF temperature',flow:'Exhaust mass flow',inhibited:'Regeneration inhibited',rpm:'Engine speed',engineLoad:'Engine load',coolant:'Engine coolant',oil:'Oil temperature',lambda:'Lambda actual',target:'Lambda target',timing:'Ignition timing',rail:'Rail pressure (gauge)',cut:'Fuel cut-off',heating:'Catalyst heating',cat:'Catalyst temperature',inTarget:'Intake VANOS target',inActual:'Intake VANOS actual',outTarget:'Exhaust VANOS target',outActual:'Exhaust VANOS actual',inDev:'Intake deviation',outDev:'Exhaust deviation',lift:'Valvetronic lift',liftTarget:'Target lift',internal:'Internal EGR',residual:'Residual gas fraction',pressure:'Intake pressure (abs)',exhaust:'Exhaust manifold (abs)',air:'Air mass',intake:'Intake temperature',ambient:'Ambient pressure (abs)',boost:'Boost (relative)',boostTarget:'Target boost (relative)',throttle:'Throttle position',wastegate:'Wastegate position',dwell:'Coil dwell',injection:'Injection duration',injectionTarget:'Injection duration target',railTarget:'Rail pressure target',knock:'Knock correction',misfire:'Misfire counter',rough:'Rough running',distance:'Since active regeneration',status:'OPF regeneration status'};
+const units={before:'C',after:'C',total:'g',filterTemp:'C',soot:'g',calc:'g',measured:'g',load:'%',ash:'g',dp:'mbar',back:'mbar',inlet:'C',outlet:'C',substrate:'C',flow:'kg/h',rpm:'rpm',engineLoad:'%',coolant:'C',oil:'C',timing:'°BTDC',rail:'bar',cat:'C',pressure:'kPa',exhaust:'kPa',air:'g/s',intake:'C',ambient:'kPa',boost:'kPa',boostTarget:'kPa',throttle:'%',wastegate:'%',dwell:'ms',injection:'ms',injectionTarget:'ms',railTarget:'bar',knock:'°',inActual:'°CA',outActual:'°CA',inDev:'°CA',outDev:'°CA',inTarget:'°CA',outTarget:'°CA',lift:'mm',liftTarget:'mm',internal:'%',residual:'%'};
 function create(settings,now){
+ let verifyOpf=false;
  let latest={},vanos,sim=require('./opf-flow').simulation(),thermal={},lastBank,lastGroup;
  const slow=()=>settings.get('animationSpeed')==='slow';
  const modeled=()=>settings.get('showModel')!==false;
@@ -26,7 +27,7 @@ function create(settings,now){
     if(activeModel==='VANOS')require('./vanos').release();
     activeModel=null;
  }
- function reset(){suspend();vanos=null;sim=require("./opf-flow").simulation();lastBank=lastGroup=null;bank=group=0;trace=[];last=-Infinity;histories=[tracker(),tracker()];history=histories[0];data={};view='OPF';page='Overview';angle=prev=0;}
+ function reset(){verifyOpf=false;suspend();vanos=null;sim=require("./opf-flow").simulation();lastBank=lastGroup=null;bank=group=0;trace=[];last=-Infinity;histories=[tracker(),tracker()];history=histories[0];data={};view='OPF';page='Overview';angle=prev=0;}
  function dual(live){
     return demo()?!!opts.dual:Array.isArray(live.banks)&&live.banks.length===2;
  }
@@ -41,6 +42,7 @@ function create(settings,now){
       target:1,timing:12,cut,heating:mode==='WARM_UP',inhibited:mode==='INHIBITED',normal:true,engineLoad:32,oil:93,coolant:88,rail:186,
       intake:32,air:21,pressure:cal.pi,exhaust:cal.pe,ambient:101,throttle:23,injection:2.1,dwell:2.8,cat:502,inTarget:cal.open,outTarget:cal.close,liftTarget:cal.lift};
     d.inActual=d.inTarget;d.outActual=d.outTarget;d.lift=d.liftTarget;
+    d.injectionTarget=stop?null:cut?0:2.2;
     if(cut)d.injection=0;
     if(stop)d.engineLoad=0;
     d.calc=d.soot;d[mode]=true;d.status=mode;
@@ -52,8 +54,12 @@ function create(settings,now){
     if(opts.opfTest){
         const test=opts.opfTest;
         d.raw=test.raw;
+        if(!stop){
+            d.injection=test.banks[0].injection;
+            d.injectionTarget=test.banks[0].injectionTarget;
+        }
         d.suspectInlet=!index&&test.raw['55C8']&&test.raw['55C8'].suspect;
-        for(const k of require('./petrol-dids').temperatures)d[k]=test.banks[index][k];
+        for(const k of [...require('./petrol-dids').temperatures,'outlet'])d[k]=test.banks[index][k];
     }
     if(!modeled())d.substrate=null;
     return d;
@@ -109,6 +115,7 @@ function create(settings,now){
  function draw(cv,P,tab,refresh,T,tU,dist,du){
     const next=tab==='3D VIEW'&&(view!=='Ignition'||settings.get('ignitionAnimation')===true)?view:null;
     if(next!==activeModel){suspend();activeModel=next;}
+    if(tab!=='Live data'||!settings.get('raw'))verifyOpf=false;
     page=tab;const d=data,W=cv.w,extra=W-1600;
     const txt=(s,x,y,size=23,c=P.text,style)=>cv.text(String(s),x,y,size,c,style);
     const button=(label,x,y,w,fn,on)=>{
@@ -158,7 +165,7 @@ function create(settings,now){
         const unknown=d.status==='UNKNOWN'||(testMap&&!testMap.regen);
         txt(unknown?'Regeneration status unavailable':value('status'),W-720-extra*.18,497,unknown?22:30,unknown?P.dim:P.warn);
         const held=Object.keys(d.raw||{}).map(id=>d.raw[id]).filter(r=>r.held&&
-            (!paired||r.bank===bank)&&[heatKey,'soot','dp','ash',massKey,'distance'].includes(r.key));
+            (!paired||r.bank===bank)&&[heatKey,'soot','dp','ash',massKey,'distance','outlet'].includes(r.key));
         if(held.length)txt(translate('Last valid reading')+' · '+Math.max(...held.map(r=>r.seconds))+' s',64,32,19,P.warn);
     }else if(tab==='3D VIEW'){
         ['OPF','VANOS','Ignition'].forEach((s,i)=>button(s,32,55+i*67,210,()=>view=s,view===s));
@@ -196,7 +203,8 @@ function create(settings,now){
             txt(names.timing,40,346,20,P.dim);txt(value('timing'),40,384);
             txt('Lambda actual',40,428,20,P.dim);txt(value('lambda'),40,463);
             txt('Coil dwell',W/2-210,489);txt(value('dwell'),W/2-60,489);
-            txt('Injection duration',W/2+90,489);txt(value('injection'),W/2+345,489);
+            const key=!Number.isFinite(d.injection)&&Number.isFinite(d.injectionTarget)?'injectionTarget':'injection';
+            txt(names[key],W/2+90,489,21);txt(value(key),W-50,489,23,P.text,{align:'right'});
             return d.rpm>0&&!!engine;
         }
     }else if(tab==='Live data'){
@@ -205,6 +213,10 @@ function create(settings,now){
             button(translate(title)+'  >',40,8,310,()=>group=(titles.indexOf(title)+1)%titles.length+1,true);
             txt('UDS 22 / OBD 01',380,43,21,P.dim);
             const raw=d.raw||{},rows=[];
+            if(title==='OPF'&&!d.demo&&raw.F150&&raw.F150.index===0x0f26b4){
+                const ids=paired?'54B6':'54B6 / 54B7';
+                button(translate('Read once')+' · '+ids,760,8,490,()=>{verifyOpf=true;},verifyOpf);
+            }
             for(const k of ['variant',...rawKeys()]){
                 const ids=Object.keys(raw).filter(id=>raw[id].key===k && (!raw[id].bank||paired));
                 if(ids.length){
@@ -266,14 +278,19 @@ function create(settings,now){
  return {draw,suspend,reset,tick,previewOpf:()=>opts.opfTest,widgetBank(){
     return lastBank && lastBank===Number(settings.get('opfBank')) ? bank : settings.get('opfBank')===2?1:0;
  },widgetData(){return {data,bank:dual(latest||{})?bank+1:0};},controls(o){opts=o;if(demo()&&!o.dual&&bank){bank=0;last=-Infinity;trace=[];}},keys(){
-    const opf=['soot','dp','filterTemp','ash','substrate','inlet','regen','total','distance','before'];
+    const opf=['soot','dp','filterTemp','ash','substrate','inlet','regen','total','distance','before','outlet'];
     if(page==='Live data'){
-        if(settings.get('raw'))return rawKeys();
+        if(settings.get('raw')){
+            const keys=rawKeys();
+            if(verifyOpf&&rawGroup()==='OPF')keys.push('verifyOpf');
+            verifyOpf=false;
+            return keys;
+        }
         const title=Object.keys(groups)[group-1];
         return [...opf,...(title==='OPF'?['after']:[]),...(groups[title]||'timing target lambda').split(' '),'lambda','outlet'];
     }
     if(page==='3D VIEW'&&view==='VANOS')return ['rpm','engineLoad','pressure','inActual','outActual','inTarget','outTarget','lift'];
-    if(page==='3D VIEW'&&view==='Ignition')return settings.get('ignitionAnimation')===true?['rpm','lambda','timing','injection']:['regen'];
+    if(page==='3D VIEW'&&view==='Ignition')return settings.get('ignitionAnimation')===true?['rpm','lambda','timing','injection','injectionTarget']:['regen'];
     return page==='History'?['regen']:opf;
  }};
 }

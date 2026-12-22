@@ -1,6 +1,7 @@
 'use strict';
 const fs = require('fs');
 const adv=require('./cluster-adv');
+const sequence=require('./notification-test');
 const { regenerationState } = require('./regeneration-status');
 const { Canvas } = require('./kit/canvas');
 const { ClusterRender, DEFAULT_PATH } = require('./cluster_render_client');
@@ -61,16 +62,19 @@ class Notifications {
     testing(){return this.previewUntil>this.now();}
     positionTest(on){
         clearTimeout(this.previewTimer);
-        this.previewUntil=on&&this.s.get('clusterEnabled')?this.now()+this.duration():0;
+        if(this.stopPreview)this.stopPreview();
+        this.stopPreview=null;
+        const duration=Math.max(sequence.duration,this.duration());
+        this.previewUntil=on&&this.s.get('clusterEnabled')?this.now()+duration:0;
         if(this.previewUntil){
-            this.previewTimer=setTimeout(()=>this.positionTest(false),this.duration());
+            this.previewTimer=setTimeout(()=>this.positionTest(false),duration);
+            this.stopPreview=sequence.cycle(show=>{this.previewStage=show;this.flush();});
             if(!this.cr)this.open();
         }
-        if(!this.desired&&!this.testing())this.close();
-        else this.flush();
+        this.refresh();
     }
     movePanel(){
-        if(this.panel&&this.ref&&this.cr&&this.cr.ready&&this.adv)this.cr.set(this.ref,adv.position(this.s));
+        if(this.panel&&this.ref&&this.cr&&this.cr.ready&&this.adv)this.cr.set(this.ref,adv.bounds(this.s));
     }
     release(){
         if(this.ref&&this.cr)this.cr.drop(this.ref);
@@ -98,13 +102,24 @@ class Notifications {
         cr.status();
     }
     clearEvent(){
-        this.desired=null;this.panelEvent=null;this.panelUntil=0;
-        clearTimeout(this.panelTimer);
-        if(this.testing()&&this.s.get('clusterEnabled'))this.flush();
-        else this.close();
+        this.desired=null;
+        if(!this.testActive){
+            this.panelEvent=null;this.panelUntil=0;
+            clearTimeout(this.panelTimer);
+        }
+        this.refresh();
+    }
+    refresh(){
+        if(!this.s.get('clusterEnabled')||(!this.desired&&!this.testing()&&!this.testActive))return this.close();
+        if(!this.cr)this.open();
+        this.flush();
     }
     close() {
         clearTimeout(this.previewTimer);clearTimeout(this.panelTimer);
+        if(this.stopPreview)this.stopPreview();
+        if(this.stopTest)this.stopTest();
+        this.stopPreview=this.stopTest=null;
+        this.testActive=false;this.testStage=null;
         this.previewUntil=0;this.panelEvent=null;this.panelUntil=0;
         this.stopWatch();
         const cr=this.cr; this.cr=null; this.desired=null; if(cr) cr.close();
@@ -133,44 +148,54 @@ class Notifications {
         const cr=this.cr;
         if(!cr||!cr.ready||this.initial)return;
         const panel=this.adv,preview=this.testing()&&panel;
-        const d=preview?{key:'adv-test',show:'completed',test:true}:this.desired;
+        const show=preview?this.previewStage:this.testActive?this.testStage:null;
+        const d=show?{key:'test:'+show,show,test:true}:this.desired;
         if(!d){this.release();return;}
-        const event=d.title||d.show+(d.test?'-test':'');
+        const event=d.test?'test':d.title||d.show;
         if(!preview&&event!==this.panelEvent){
             this.panelEvent=event;this.panelUntil=0;clearTimeout(this.panelTimer);
         }
         if(panel&&!preview){
             if(!this.panelUntil){
-                this.panelUntil=this.now()+this.duration();
+                const duration=d.test?Math.max(sequence.duration,this.duration()):this.duration();
+                this.panelUntil=this.now()+duration;
                 this.panelTimer=setTimeout(()=>{
                     this.panelUntil=-1;
                     this.flush();
-                },this.duration());
+                },duration);
             }
             if(this.now()>=this.panelUntil){this.release();this.layerStatus='Idle';return;}
         }
-        const key=panel?'panel:'+event:d.key;
+        const key=panel?'panel:'+event+(d.test?':'+d.show:''):d.key;
         if(key===this.key)return;
         if(key===this.failedKey){this.release();return;}
         try {
             const w=panel?adv.W:d.compact?80:460,h=panel?adv.H:d.compact?80:104;
-            const pos=panel?adv.position(this.s):{x:(1088-w)/2,y:MAP_BOTTOM-h};
+            const pos=panel?adv.bounds(this.s):{x:(1088-w)/2,y:MAP_BOTTOM-h,w,h};
             const target=panel?'panel':'map';
             this.release();
             const rgba=panel?adv.frame(d.show,d.title||labels[d.show],colors[d.show],icon,d.test):frame(d.show,d.compact,d.test,d.title);
             this.layerStatus='Creating overlay';this.panel=panel;
-            this.ref=cr.image({target,klass:'overlay',z:Z,exclusive:false,contend:!panel,x:pos.x,y:pos.y,w,h,iw:w,ih:h,visible:true});
-            this.report('image ref='+this.ref+' '+w+'x'+h+' '+key+' target='+target+' x='+pos.x+' y='+pos.y);
+            this.ref=cr.image({target,klass:'overlay',z:Z,exclusive:false,contend:!panel,...pos,iw:w,ih:h,visible:true});
+            this.report('image ref='+this.ref+' '+pos.w+'x'+pos.h+' '+key+' target='+target+' x='+pos.x+' y='+pos.y);
             if(!this.ref || !cr.pixels(this.ref,null,rgba)) throw new Error('image or pixels rejected locally');
             this.key=key;this.layerStatus='Overlay submitted';
         } catch(e) { this.failedKey=key;this.layerStatus='Overlay error: '+e.message;this.report(String(e.stack||e),true);this.release(); }
     }
     duration() { return (Number(this.s.get('clusterDuration'))||20)*1000; }
     complete() { if(this.s.get('clusterEnabled') && this.s.get('clusterCompleted')) this.doneUntil=this.now()+this.duration(); }
-    test(enabled) { this.testActive=!!enabled; }
+    test(enabled) {
+        this.testActive=!!enabled;
+        if(this.stopTest)this.stopTest();
+        this.stopTest=null;
+        if(this.testActive&&this.s.get('clusterEnabled')){
+            this.stopTest=sequence.cycle(show=>{this.testStage=show;this.flush();});
+        }else this.testStage=null;
+        this.refresh();
+    }
     updatePetrol(status,stamp) {
         const now=this.now();
-        if(!this.s.get('clusterEnabled')||this.testActive)return this.update(null,false,false);
+        if(!this.s.get('clusterEnabled'))return this.update(null,false,false);
         const event=messages[status];
         if(!Number.isFinite(stamp)||status==='UNKNOWN'||status==='ENGINE_OFF'){
             this.pending=null;this.clearEvent();return;
@@ -194,8 +219,7 @@ class Notifications {
             (expired&&(once||mode==='temporary'))){this.clearEvent();return;}
         const compact=expired&&mode==='icon';
         this.desired={key:status+':'+compact,show,title,compact,test:false};
-        if(!this.cr)this.open();
-        this.flush();
+        this.refresh();
     }
     update(raw, fresh, stationary, preDpfC, active, petrolState) {
         this.pending=this.confirmed=null;
@@ -205,19 +229,16 @@ class Notifications {
         const state = decoded === 'idle' ? null : decoded;
         if(state!==this.state) { this.state=state; this.since=now; }
         if(!fresh || state) this.doneUntil=0;
-        // Explicit test remains available regardless of vehicle speed.
-        const test=this.testActive;
-        let show=test?'requested':state || (this.doneUntil>now?'completed':null);
-        if(!test && show && !this.s.get('cluster'+show[0].toUpperCase()+show.slice(1))) show=null;
+        let show=state || (this.doneUntil>now?'completed':null);
+        if(show && !this.s.get('cluster'+show[0].toUpperCase()+show.slice(1))) show=null;
         const mode=this.s.get('clusterMode');
         const elapsed=now-this.since>=this.duration();
-        if(!test && state && mode==='temporary' && elapsed) show=null;
-        const compact=!!(!test && state && show && mode==='icon' && elapsed);
+        if(state && mode==='temporary' && elapsed) show=null;
+        const compact=!!(state && show && mode==='icon' && elapsed);
         if(!show) { this.clearEvent(); return; }
-        const key=show+':'+compact+':'+test;
-        this.desired={key,show,compact,test};
-        if(!this.cr) this.open();
-        this.flush();
+        const key=show+':'+compact+':false';
+        this.desired={key,show,compact,test:false};
+        this.refresh();
     }
 }
 module.exports={Notifications,frame,Z,MAP_BOTTOM};

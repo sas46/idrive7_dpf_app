@@ -23,14 +23,16 @@ const recent={total:word(0xef3f,'g',1/128),distance:word(0xee2c,'km',.001,0,true
  lift:lift(0xef81),regen:word(0xe854,'',1,0,false,7)};
 const maps={
  DME_BX8:{...old,soot:word(0x5774,'g',.001),filterTemp:temp(0x579b)},
- DME8FF_R:{...old,...measured,injection:word(0x50cf,'ms',1,0,true,4),filterTemp:temp(0x579b),total:word(0x5448,'g',1/128),soot:word(0x5444,'g',.01),ash:word(0x5446,'g',1/128),substrate:temp(0x54b6),
+ DME8FF_R:{...old,...measured,injection:word(0x50cf,'ms',1,0,true,4),injectionTarget:word(0x50d0,'ms',1,0,true,4),filterTemp:temp(0x579b),total:word(0x5448,'g',1/128),soot:word(0x5444,'g',.01),ash:word(0x5446,'g',1/128),substrate:temp(0x54b6),
  inlet:temp(0x55c8),outlet:temp(0x55ce)},
- DME98_R:{...recent,...measured,injection:word(0x50a9,'ms',1,0,true,4),lambda:old.lambda,inTarget:old.inTarget,outTarget:old.outTarget,lift:old.lift,liftTarget:old.liftTarget,
+ DME98_R:{...recent,...measured,injection:word(0x50a9,'ms',1,0,true,4),injectionTarget:word(0x50b7,'ms',1,0,true,4),lambda:old.lambda,inTarget:old.inTarget,outTarget:old.outTarget,lift:old.lift,liftTarget:old.liftTarget,
  inlet:temp(0x55c8),outlet:temp(0x55ce)},
  DME9FF_R:{...recent,...electric,lambda:word(0xef70,'λ',1/4096,0,false)},DME9X2:{...recent,...electric,lambda:word(0xef70,'λ',1/4096,0,false)}
 };
 const second={total:word(0x5449,'g',1/128),soot:word(0x5445,'g',.01),ash:word(0x5447,'g',1/128),dp:word(0x5586,'mbar'),
  inlet:temp(0x55cb),outlet:temp(0x55d1),filterTemp:temp(0x579e)};
+// Only this F150 has repeated field reports of both specific refusals.
+function manualOnly(index,key){return index===0x0f26b4&&(key==='substrate'||key==='before');}
 const idSpec=word(0xf150,'',1,0,false,3);
 function decode(spec,b){
  if(!b||b.length!==3+spec.size||b[0]!==98||b[1]!==spec.id>>8||b[2]!== (spec.id&255))return null;
@@ -97,10 +99,15 @@ function create(link,now,two,rate=()=>2){
     if(!map)return;
     dual=family==='DME8FF_R'&&two();
     const selected=widgetBank==null?null:dual?widgetBank:0;
-    const list=[];
+    const list=[],checks=[];
+    const verify=selected===null&&keys.includes('verifyOpf');
     for(const k of new Set(keys)){
         // 54B7/54B8 have no bank designation.
         if(dual&&measured[k])continue;
+        if(manualOnly(variant,k)){
+            if(verify)checks.push([k,map[k],0]);
+            continue;
+        }
         if(selected!==null){
             const perBank=second[k]||k==='substrate';
             const spec=selected && perBank?second[k]:map[k];
@@ -116,8 +123,14 @@ function create(link,now,two,rate=()=>2){
         if(map[k])list.push([k,map[k],0]);
         if(dual&&second[k])list.push([k,second[k],1]);
     }
-    rotation=list.length;
-    for(let i=0,n=0;i<list.length&&n<4&&active();i++){
+    rotation=list.length+checks.length;
+    let n=0;
+    for(const [key,spec,bank] of checks){
+        if(!active())return;
+        n++;
+        await read(key,spec,active,bank);
+    }
+    for(let i=0;i<list.length&&n<4&&active();i++){
         const [key,spec,bank]=list[cursor++%list.length],prev=cache.get(spec.id);
         if(prev&&prev.retry>now())continue;
         n++;
@@ -148,4 +161,4 @@ function create(link,now,two,rate=()=>2){
 }
 const temperatures=['filterTemp','substrate','before','inlet'];
 function temperatureKey(d){return temperatures.find(k=>Number.isFinite(d[k])&&!(k==='inlet'&&d.suspectInlet));}
-module.exports={create,decode,maps,second,families,temperatures,temperatureKey,lifetime};
+module.exports={create,manualOnly,decode,maps,second,families,temperatures,temperatureKey,lifetime};

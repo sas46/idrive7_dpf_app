@@ -47,7 +47,7 @@ class Renderer extends E {
     drop(id){assert.equal(id,this.current.id);this.current=null;}
     image(o){assert(!this.current);this.current={id:this.images.length+1,...o};this.images.push(this.current);return this.current.id;}
     set(id,p){assert.equal(id,this.current.id);Object.assign(this.current,p);}
-    pixels(id,rect,data){assert.equal(data.length,this.current.w*this.current.h*4);assert.equal(data[(this.current.w*45+40)*4+3],220);return true;}
+    pixels(id,rect,data){assert.equal(data.length,this.current.iw*this.current.ih*4);assert.equal(data[(this.current.iw*45+40)*4+3],220);return true;}
 }
 const prefs={...opts,activeOPF:true,clusterMode:'icon',clusterDuration:5};
 const settings={get:k=>prefs[k],set:(k,v)=>prefs[k]=v};
@@ -80,10 +80,18 @@ try{
     sheet.press();assert(ctrl.testing());status(no);assert(!mock.current);
     status(yes);assert.equal(mock.current.target,'panel');
     const before=mock.current.id;
-    sheet.tilt('E');sheet.tilt('N');assert.equal(mock.current.x,1414);assert.equal(mock.current.y,130);
-    sheet.move(1);sheet.press();sheet.tilt('W');assert.equal(mock.current.x,1413);
+    sheet.tilt('E');sheet.tilt('N');assert.equal(mock.current.x,1254);assert.equal(mock.current.y,90);
+    sheet.move(1);sheet.press();sheet.tilt('W');assert.equal(mock.current.x,1253);
     assert.equal(mock.current.id,before);
-    sheet.move(1);sheet.press();assert.equal(mock.current.x,1404);
+    sheet.move(1);sheet.press();assert.equal(mock.current.x,1244);
+    assert.equal(mock.current.y,100);
+    sheet.move(1);sheet.press();assert.equal(mock.current.h,360);
+    sheet.move(1);sheet.press();sheet.press();assert.equal(mock.current.h,440);
+    assert.equal(mock.current.id,before);
+    for(let i=0;i<8;i++)sheet.press();
+    assert.equal(mock.current.h,560);
+    assert.equal(adv.position(settings).zoom,140);
+    sheet.move(-2);sheet.press();assert.equal(mock.current.h,400);
     assert.equal(sheet.back(),'close');assert(!ctrl.cr&&!ctrl.testing());
     ctrl.updatePetrol('ACTIVE_RUNNING',now);now+=1000;ctrl.updatePetrol('ACTIVE_RUNNING',now);
     status(yes);assert.equal(mock.current.target,'panel');
@@ -94,3 +102,47 @@ try{
     assert(!adv.supported(id8));id8.backend='id7';id8.targets='map:1088x480';assert(!adv.supported(id8));
     console.log('ADV routing, timed card, joystick, test teardown, stale status and reconnect OK');
 }finally{ctrl.close();}
+
+// Verify the common test clock independently of the polling loop.
+const realInterval=global.setInterval,realClear=global.clearInterval;
+try{
+    let next;
+    global.setInterval=(fn,ms)=>{assert.equal(ms,2000);next=fn;return fn;};
+    global.clearInterval=id=>{if(id===next)next=null;};
+    const shown=[];
+    const stop=require(root+'/notification-test').cycle(stage=>shown.push(stage));
+    next();next();next();stop();
+    assert.deepEqual(shown,['requested','running','completed','requested']);
+    assert.equal(next,null);
+}finally{global.setInterval=realInterval;global.clearInterval=realClear;}
+
+async function audioTest(){
+    const calls=[],prefs={clusterEnabled:false};
+    const settings={get:k=>prefs[k],set:(k,v)=>{prefs[k]=v;}};
+    const signals={proxy:async(name,instance)=>{
+        assert(name.endsWith('.IGPCommand'));assert.equal(instance,'1');return {};
+    },call:async(p,method,args)=>{assert.equal(method,'requestGong');calls.push(args);}};
+    const create=require(path.resolve(process.argv[2],'audio-notification.js')).create;
+    const audio=create(settings,signals,console,()=>now);
+    for(const s of ['idle','requested','requested',null,'running','running','completed','completed'])await audio.update(s);
+    assert.deepEqual(calls.map(c=>c.identifier),[208,208,208]);
+    assert.equal(new Set(calls.map(c=>c.handle)).size,3);
+    const menu=audio.row('cluster').open();
+    menu.press();assert.strictEqual(prefs.audioNotification,false);
+    await audio.update('running');menu.move(4);menu.press();
+    assert.equal(calls.length,3);
+    menu.move(-4);menu.press();menu.move(1);menu.press();
+    assert.strictEqual(prefs.audioNotification_requested,false);
+    await audio.update('requested');assert.equal(calls.length,3);
+    await audio.update('running');assert.equal(calls.length,4);
+    menu.move(3);menu.press();
+    await new Promise(resolve=>setImmediate(resolve));
+    menu.onClose();assert.equal(calls.length,5);
+    audio.reset();audio.petrol('ACTIVE_RUNNING',10);now+=1000;
+    audio.petrol('ACTIVE_RUNNING',10);assert.equal(calls.length,5);
+    await audio.petrol('ACTIVE_RUNNING',11);await audio.petrol('ACTIVE_RUNNING',12);
+    assert.equal(calls.length,6);
+    assert.strictEqual(await create(settings,{},{warn(){}},()=>now).update('completed'),false);
+    console.log('Audio stages, deduplication, independent switch, test, unavailable service OK');
+}
+audioTest().catch(e=>{console.error(e);process.exitCode=1;});

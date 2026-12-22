@@ -166,6 +166,10 @@ function drawDpf(cv, P, x0, y0, s, zoom=1) {
         leader([[610, 86], [610, 107], [513, 137]], [513, 137]);
         caption(cv,P,x0+610*zoom,y0+22*zoom,'Ash',s.ash,'g',1);
     }
+    if(isNum(s.outlet)){
+        leader([[625,279],[625,253],[581,225]],[581,225]);
+        caption(cv,P,x0+625*zoom,y0+286*zoom,'After OPF',s.T(s.outlet),s.tUnit,0);
+    }
     if(!isNum(s.dp))return;
     leader([[370, 294], [274, 294], [261, 262]], [261, 262]);
     leader([[370, 294], [467, 294], [480, 262]], [480, 262]);
