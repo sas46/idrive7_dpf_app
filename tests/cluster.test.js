@@ -126,7 +126,12 @@ async function audioTest(){
     const audio=create(settings,signals,console,()=>now);
     for(const s of ['idle','requested','requested',null,'running','running','completed','completed'])await audio.update(s);
     assert.deepEqual(calls.map(c=>c.identifier),[208,208,208]);
+    assert(calls.every(c=>c.duration==='SINGLE'&&c.type==='SAMPLE_GONG'));
     assert.equal(new Set(calls.map(c=>c.handle)).size,3);
+    const integerSignals={...signals,loadConfig:()=>({methods:{requestGong:{schema:{e:[
+        {n:'type',t:'UInt8'},{n:'duration',t:'UInt8'}]}}}}),
+        call:async(p,m,args)=>{assert.equal(args.type,16);assert.equal(args.duration,0);}};
+    assert(await create(settings,integerSignals,console,()=>now).update('requested'));
     const menu=audio.row('cluster').open();
     menu.press();assert.strictEqual(prefs.audioNotification,false);
     await audio.update('running');menu.move(4);menu.press();
@@ -146,3 +151,54 @@ async function audioTest(){
     console.log('Audio stages, deduplication, independent switch, test, unavailable service OK');
 }
 audioTest().catch(e=>{console.error(e);process.exitCode=1;});
+
+async function centralTest(){
+    const create=require(root+'/central-notification').create;
+    const prefs={},settings={get:k=>prefs[k],set:(k,v)=>{prefs[k]=v;}};
+    const wait=()=>new Promise(resolve=>setImmediate(resolve));
+    const calls=[],written=[];
+    const log={warn:()=>{}};
+    let gear,ok;
+    const signals={watch:async(i,n,h)=>{gear=h.statusGearboxDrive;}};
+    const rhmiApplication={getByName:()=>true,openState:async k=>calls.push(k),closeState:async k=>calls.push('close '+k)};
+    const app={rhmiApplication};
+    const central=create({settings,signals,log,app});
+    central.attach({onClick:(k,f)=>{ok=f;},text:async(k,msg)=>written.push(msg)});
+    central.event('running');assert.equal(calls.length,0);
+    const menu=central.row.open();menu.press();
+    central.event('running');await wait();
+    assert.equal(calls[0],'REGEN_POP');assert.equal(written.length,1);
+    ok();await wait();assert.equal(calls[1],'close REGEN_POP');
+    menu.move(3);menu.press();
+    central.event('running');await wait();assert.equal(written.length,1);
+    gear({statusActualStageDrive:'R'});central.event('completed');await wait();assert.equal(written.length,1);
+    gear({statusActualStageDrive:'D'});
+    menu.move(-2);menu.press();
+    let notify,beat;
+    const commands=[];
+    const proxy={
+        init:async()=>{},waitUntilAvailable:async()=>{},
+        interactionState:{getValue:async()=>'READY'},
+        heartBeat:{subscribe:async fn=>{beat=fn;return 1;},unsubscribe:async()=>{}},
+        notify:{subscribe:async fn=>{notify=fn;return 2;},unsubscribe:async()=>{}},
+        start:async()=>{},abort:async()=>{},keepAlive:async()=>{},
+        proceed:async({responseParameters:m})=>{
+            const name=m.get(100);commands.push(name);
+            const id={createResource:150,createBanner:152,createNotification:151}[name];
+            if(name==='createNotification'){
+                assert.strictEqual(m.get(4),'150');assert.strictEqual(m.get(5),'152');
+                assert.strictEqual(m.get(18),'true');
+            }
+            notify({interactionParameters:new Map([[id,String(id)]])});
+        }
+    };
+    app.getUseCaseFactory=async()=>({create:async()=>({proxy,token:123})});
+    central.event('completed');await wait();beat();
+    assert.deepEqual(commands,['createResource','createBanner','createNotification']);
+    assert.equal(central.error(),'');central.close();
+    app.getUseCaseFactory=async()=>{throw Error('service unavailable');};
+    central.event('requested');await wait();assert(central.error().includes('unavailable'));
+    central.close();
+    console.log('Central display: popup, reverse, preferences, banner/entry handshake and service refusal OK');
+}
+centralTest().catch(e=>{console.error(e);process.exitCode=1;});

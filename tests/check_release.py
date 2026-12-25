@@ -27,6 +27,20 @@ with tarfile.open(p, 'r:gz') as t:
     assert prefix + 'uiDescriptions/ID7/application.xml' in names
     assert b'LT_Table_OnlineApps_DriveRecorderWidget' in t.extractfile(prefix + 'uiDescriptions/ID7/uiDescription.json').read()
     assert 'package/javascript/home-widget.js' in names
+    assert 'package/javascript/central-notification.js' in names
+    assert 'package/javascript/notification-center.js' in names
+    from xml.etree import ElementTree
+    for hmi in ('ID7','ID8'):
+        folder = 'package/rhmiData/uiDescriptions/' + hmi + '/'
+        tree = ElementTree.fromstring(t.extractfile(folder+'application.xml').read())
+        popup = tree.find("container[@type='popUp']")
+        if hmi == 'ID8':
+            assert popup is None
+            continue
+        assert popup.get('stackConsumer') == 'false' and popup.get('widget') == 'LT_State_PopupSmall'
+        desc = json.load(t.extractfile(folder+'uiDescription.json'))['containers'][popup.get('id')]
+        assert desc['name']=='REGEN_POP'
+        assert {c['name'] for c in desc['components'].values()}=={'REGEN_OK','REGEN_TEXT','REGEN_TITLE'}
     assert listing['title'] == spec['title']
     icon = Path('apps', pkg['name'], 'icon.png').read_bytes()
     assert t.extractfile(f"package/rhmiData/variantGroups/Common/images/{pkg['name']}_icon.png").read() == icon

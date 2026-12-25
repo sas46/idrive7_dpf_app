@@ -407,6 +407,14 @@ Keep the English key exactly as written, including spaces and punctuation. Some 
 | `Possible placeholder value` | Settings → Diagnostic readings |
 | `Repeated NRC 31` | Settings → Diagnostic readings |
 | `Read once` | Petrol → Live Data |
+| `Central Display Notification Settings` | Settings → Central Display Notification Settings |
+| `Central display alerts` | Settings → Central Display Notification Settings |
+| `Native Popup` | Settings → Central Display Notification Settings |
+| `Notification Center` | Settings → Central Display Notification Settings |
+| `Popup duration` | Settings → Central Display Notification Settings |
+| `Popup requested` | Settings → Central Display Notification Settings |
+| `Notification created` | Settings → Central Display Notification Settings |
+| `Simulation` | Settings → Central Display Notification Settings |
 | `Audio Notification Settings` | Settings → Instrument cluster → Audio Notification Settings |
 | `Zoom` | Settings → Instrument cluster → Position with Assisted Driving View |
 | `Audio Notification` | Settings → Instrument cluster → Audio Notification |

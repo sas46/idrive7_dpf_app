@@ -1,13 +1,14 @@
-# DPF/OPF Monitor v0.2.9 — Audio Alerts & OPF Diagnostics
+# DPF/OPF Monitor v0.2.10 — Central Display Alerts & BMW Gong
 
-### Regeneration alerts
-- On compatible head units, the BMW gong is enabled by default. Choose which stages to hear under **Settings → Instrument cluster notification settings → Audio Notification Settings**.
-- Audio, KOMBI and Assisted Driving View tests cycle through **Requested → In progress → Completed** every two seconds. Test while parked.
-- Adjust the Assisted Driving View card from 60% to 140%. **Reset** restores X 1244, Y 100 and 100% zoom. Existing positions are preserved.
+### Central display alerts for iDrive 7 · Experimental
+- Open **Settings → Central Display Notification Settings**. Automatic alerts default to **OFF**. Choose which regeneration stages to display.
+- **Native Popup** shows a dialog with an OK button and a 3, 5 or 10 second timeout.
+- **Notification Center** requests a BMW banner and an entry in the notification list.
+- Each mode has a separate test. While parked, try **Requested → In progress → Completed** at two-second intervals, even with automatic alerts off.
 
-### OPF readings and diagnostic reports
-- On B58 controllers with F150 `0F26B4`, automatic polling skips `54B6` and `54B7`. Use **Live Data → OPF → Read once** with raw replies enabled to check them manually.
-- The filter view shows outlet temperature when available. Injection duration targets are labelled separately from measured values.
-- Diagnostic QR reports include more raw UDS replies. Updated Italian and Simplified Chinese translations.
+### Audio and diagnostics
+- Updated BMW gong requests to use the parameter format expected by the head unit.
+- Diagnostic QR reports now include audio and central display error categories when available.
+- Updated Italian and Simplified Chinese translations.
 
-**Compatibility** — Audio works independently of Cluster Render. Gong availability depends on the head unit. Petrol alerts require explicit ECU regeneration signals, which remain unverified on `0F26B4`.
+**Vehicle testing needed** — The new display modes target iDrive 7. The iDrive 8 layout is unchanged. Please report whether the alerts appear over navigation and whether the gong is audible on your head unit.

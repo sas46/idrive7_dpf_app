@@ -1,3 +1,11 @@
+## 0.2.10 — Central display alerts and BMW gong
+
+- Added experimental Native Popup and Notification Center modes for iDrive 7. Automatic central alerts default to OFF with separate preferences for requested, running and completed stages.
+- Added a six-second test for each mode, configurable popup duration and suppression of new central alerts when reverse is detected.
+- Updated BMW gong requests to send named enum values while retaining numeric values for explicitly declared integer fields.
+- Added notification error categories to diagnostic QR reports and updated Italian and Simplified Chinese translations.
+- Added tests for popup layout, reverse detection, notification service responses and gong parameters. Kept the iDrive 8 screen layout unchanged.
+
 ## 0.2.9 — Audio alerts and OPF diagnostics
 
 - Added optional BMW gong support with master and per-stage ON/OFF buttons. All four settings default to ON. Audio works independently of Cluster Render.

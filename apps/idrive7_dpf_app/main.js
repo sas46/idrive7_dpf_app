@@ -71,7 +71,8 @@ mgu.run({
         const mono = () => { const h = process.hrtime(); return h[0] * 1000 + h[1] / 1e6; };   // steady clock (the wall clock jumps at start-up)
         const t0 = mono();
         const cluster = new Notifications(settings, log, mono);
-        const audio = require('./audio-notification').create(settings,ctx.signals,log,mono);
+        const central = require('./central-notification').create(ctx);
+        const audio = require('./audio-notification').create(settings,ctx.signals,log,mono,central.event);
         // Test notifications are user-triggered; do not gate them on vehicle speed.
         const stationary = () => true;
         settings.onChange((k,v) => { if(k==='clusterTest') { cluster.test(!!v); log.info('cluster: test '+(v?'enabled':'disabled')+' by user'); } });
@@ -434,6 +435,7 @@ mgu.run({
         // Only the PC emulator supplies this hook. Never forward demo controls to diagnostics.
         let previewFailures=false;
         if (ctx.dpfPreview) ctx.dpfPreview((action, speed, options) => {
+            if(action==='centralTest')return central.test(options);
             if(action==='readingFailures'){previewFailures=options===true;return;}
             if(action==='petrol'){if(petrol())petrolView().controls(options);return;}
             if(petrol())return;
@@ -829,6 +831,7 @@ mgu.run({
         }
         return { attach(view) {
         const ctx = view, ui = view.ui;
+        central.attach(ui);
         const resources = require('./kit/locale.json').staticText || {};
         const { t } = require('./kit/i18n');
         let update = Promise.resolve();
@@ -899,13 +902,14 @@ mgu.run({
         refreshForeground();
         const installer = require('./cluster-install').installRow();
         ctx.settingsRow(installer);
+        ctx.settingsRow(central.row);
         function diagnosticReadings(){
             return require('./reading-report').open({
                 settings, petrol:petrol(), demo:settings.get('demo')==='on', previewFailures:()=>previewFailures,
                 raw:petrolReader ? petrolReader.snapshot().raw : {},
                 previewOpf:ctx.dpfPreview&&petrol()&&settings.get('demo')==='on'?petrolView().previewOpf():null,
                 rd, cfg, names:NAMES, egr:egr.signals, glow:require('./glow-data').signals,
-                variant:fail.variant?null:live.variant
+                variant:fail.variant?null:live.variant,notificationErrors:[audio.error(),central.error()]
             });
         }
         ctx.settingsRow({label:'Diagnostic readings',value:'UDS / OBD',open:diagnosticReadings});

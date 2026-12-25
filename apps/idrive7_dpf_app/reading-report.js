@@ -118,6 +118,14 @@ function report(ctx,simulate){
         if(positives.size)rows[2].replies=Array.from(positives.values());
     }
     if(rows.length===3)rows.push({label:attempts?'All attempted readings succeeded.':'No readings attempted yet.'});
+    (ctx.notificationErrors||[]).forEach((issue,i)=>{
+        if(!issue)return;
+        // Only report known error categories, never SDK messages containing local data.
+        const reason=/enum|not a string/i.test(issue)?'enum':/timeout/i.test(issue)?'timeout':
+            /config/i.test(issue)?'configuration':'unavailable';
+        if(!rows[2].replies)rows[2].replies=[];
+        rows[2].replies.push((i?'Central display':'Gong')+' error: '+reason);
+    });
     return rows;
 }
 

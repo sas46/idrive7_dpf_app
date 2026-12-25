@@ -6,9 +6,29 @@ const labels=['Regeneration requested','Regeneration in progress','Regeneration 
 const key=stage=>'audioNotification_'+stage;
 const iface='de.bmw.infotainment.gp.gongplayer.IGPCommand';
 
-function create(settings,signals,log,now){
+function create(settings,signals,log,now,onStage){
     const enabled=()=>settings.get('audioNotification')!==false;
-    let proxy, handle=80, last, pending;
+    let proxy, handle=80, last, pending, failure='';
+    function gongParams(){
+        // Native SOME/IP encodes enum members by name. Retain numeric fields only
+        // when this head unit explicitly describes them as integers.
+        const params={handle,location:0,identifier:208,duration:'SINGLE',type:'SAMPLE_GONG',distance:0,angle:0};
+        if(!signals.loadConfig)return params;
+        const cfg=signals.loadConfig(iface);
+        const method=cfg.methods&&cfg.methods.requestGong;
+        function visit(node){
+            if(!node||typeof node!=='object')return;
+            if(Array.isArray(node))return node.forEach(visit);
+            if(node.n==='duration'||node.n==='type'){
+                if(/^U?Int/.test(node.t))params[node.n]=node.n==='type'?16:0;
+                if(node.t==='Enum'&&node.e&&!Object.prototype.hasOwnProperty.call(node.e,params[node.n]))
+                    throw new Error('Unsupported enum '+node.n);
+            }
+            if(node.e)visit(node.e);
+        }
+        if(method)visit(method.request||method.in||method.input||method.schema||method.args||method.params||method);
+        return params;
+    }
     async function play(valid=enabled){
         if(!enabled())return false;
         try{
@@ -17,12 +37,12 @@ function create(settings,signals,log,now){
             const player=await proxy;
             if(!enabled()||!valid()||now()-start>3000)return false;
             handle=(handle+1)&255;
-            await signals.call(player,'requestGong',{
-                handle,location:0,identifier:208,duration:0,type:16,distance:0,angle:0
-            },2500);
+            await signals.call(player,'requestGong',gongParams(),2500);
+            failure='';
             return true;
         }catch(e){
             proxy=null;
+            failure=String(e.message||e).slice(0,100);
             log.warn('BMW gong unavailable: '+e);
             return false;
         }
@@ -30,6 +50,7 @@ function create(settings,signals,log,now){
     function update(stage){
         if(!stage||stage===last)return;
         last=stage;
+        if(onStage&&stages.includes(stage))onStage(stage);
         const allowed=()=>settings.get(key(stage))!==false;
         if(stages.includes(stage)&&allowed())return play(allowed);
     }
@@ -88,11 +109,12 @@ function create(settings,signals,log,now){
                     const right=Math.round(r.w*.74);
                     button(4,right,219,250,stopCycle?'Test ON':'TEST');
                     r.text(enabled()?result:'Test OFF',right,332,22,p.dim);
+                    if(failure)r.text(failure.slice(0,68),65,483,19,p.warn,{literal:true});
                     button(5,r.w-226,30,176,'Back');
                     return hits;
                 }};
         }};
     }
-    return {row,update,petrol,reset(){last=pending=null;}};
+    return {row,update,petrol,error:()=>failure,reset(){last=pending=null;}};
 }
 module.exports={create};

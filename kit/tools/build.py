@@ -369,6 +369,22 @@ def build_ui(spec, language='en', hmi='ID7'):
         ui['containers'][str(cid)] = cont
         if main_id is None:
             main_id = cid
+    # ID7 only. A popup is independent of the app navigation stack.
+    if spec.get('nativePopup') and not id8:
+        popup, group, title_group, title = nid(), nid(), nid(), nid()
+        label = comp('text3', 'REGEN_TEXT', rows=[{'Text': {'type': 'Text', 'value': ''}}])
+        ok = comp('button', 'REGEN_OK', rows=[text_row('REGEN_OK', 'OK')], extra_props={1: 1, 3: 3})
+        components = {str(title): {'name': 'REGEN_TITLE', 'type': 'title',
+                                    'rows': [text_row('REGEN_TITLE', spec['title'])]}}
+        xml.extend([f'    <container id="{popup}" widget="LT_State_PopupSmall" type="popUp" stackConsumer="false">',
+                    f'        <layoutGroup id="{group}" name="List">', '            <property id="3" value="1"/>'])
+        for component_id, lines, desc in (label, ok):
+            lines[0] = lines[0][:-1] + f' focusId="{0x7000 + component_id}">'
+            xml.extend(lines)
+            components[str(component_id)] = desc
+        xml.extend(['        </layoutGroup>', f'        <layoutGroup id="{title_group}" name="Titlebar">',
+                    f'            <component id="{title}" type="title"/>', '        </layoutGroup>', '    </container>'])
+        ui['containers'][str(popup)] = {'type': 'popUp', 'name': 'REGEN_POP', 'components': components}
     xml.append('</application>')
     return '\n'.join(xml) + '\n', ui, strings, state_ids
 

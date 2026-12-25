@@ -12,7 +12,7 @@ Monitoring was developed on a BMW X5 G05 25d with iDrive 7. The regeneration req
 
 **Compatibility** — Thanks to [Giuseppe Salatino's ID8 work](https://github.com/giuseppesalatino-boop/mgu-apps-id8), the same package is expected to work on ID7 and ID8. I have no access to an ID8 vehicle to test compatibility. The wide layout was checked in the emulator. Store installation and operation on ID8 hardware remain unverified.
 
-**New in v0.2.9** — [BMW audio alerts](#audio-notification-settings), [adjustable Assisted Driving View cards](#assisted-driving-view-on-idrive-7), controller-specific OPF readings and expanded QR reports. [Release notes](RELEASE_NOTES.md)
+**New in v0.2.10** — [Central display alerts for iDrive 7](#central-display-notification-settings), revised [BMW gong requests](#audio-notification-settings) and notification errors in diagnostic QR reports. [Release notes](RELEASE_NOTES.md)
 
 ## Screenshots
 
@@ -95,13 +95,28 @@ With the app off screen, diesel polling is limited to regeneration status, pre-D
 
 A visible Home widget adds the readings it displays. Only the large widget needs differential pressure. Hidden widgets stop drawing. Full polling and graph sampling resume when you return to the app. A cycle observed entirely in the background may have missing soot values in History. Turn off background monitoring to pause diagnostic polling and KOMBI monitoring when you leave the app.
 
+## Central Display Notification Settings
+
+**Experimental on iDrive 7.** Open **Settings → Central Display Notification Settings**. Automatic central alerts default to **OFF**. Select a mode and choose whether to display regeneration requests, starts and completions. Audio and KOMBI have separate controls.
+
+| Mode | What to expect | Timing |
+| --- | --- | --- |
+| Native Popup | A dialog with an OK button | Choose 3, 5 or 10 seconds |
+| Notification Center | A request for a BMW banner and a notification list entry | The head unit controls the banner |
+
+While parked, use the two buttons under **TEST** to check each mode separately. Each six-second sequence shows all three stages, two seconds apart, even with automatic alerts off. Press the active test button again or leave the menu to stop. New central alerts are suppressed when the app detects reverse.
+
+The popup needs the app's native screens to be available. The banner needs access to BMW's notification service. **Notification created** means the service returned an ID. Check whether the banner actually appeared. Both modes still need in-car verification, especially when another app is open. The iDrive 8 screen layout is unchanged.
+
 ## Audio Notification Settings
 
-Open **Settings → Instrument cluster notification settings → Audio Notification Settings**. Use the master ON/OFF button and choose which stages to hear with the three individual ON/OFF buttons. Sound defaults to ON and works independently of Cluster Render. Use **TEST** while parked. All three tests (audio, general cluster, ADV) cycle through all stages every two seconds, even if an individual stage is muted. Audio tests stop on exit or a second press. ADV tests last at least six seconds to show one cycle. “Gong requested” confirms the request. Verify the sound on your own unit.
+Open **Settings → Instrument cluster notification settings → Audio Notification Settings**. Use the master ON/OFF button and choose which stages to hear with the three individual ON/OFF buttons. Sound defaults to ON and works independently of Cluster Render. Use **TEST** while parked. The audio, general cluster and ADV tests cycle through all stages every two seconds, even if an individual stage is muted. Audio tests stop on exit or a second press. ADV tests last at least six seconds to show one cycle. “Gong requested” confirms the request. Verify the sound on your own unit.
 
 The app requests a BMW gong once on entering each detected stage (requested, running, completed). Diesel completion requires a fresh post-cycle distance reading. Interrupted cycles and automatic demo events stay silent. Petrol notifications require explicit DME states. E854 currently reports active running only among these three stages. DME8FF_R 0F26B4 has no verified active regeneration signal.
 
-The optional gong interface follows the [MGU Speedcam example](https://github.com/tensai011/mgu-speedcam/blob/main/apps/sheyar_speedcam/main.js). Availability depends on head-unit software.
+The gong request uses the named values `SINGLE` and `SAMPLE_GONG` by default. It uses numbers for fields explicitly declared as integers. See [MGU Speedcam](https://github.com/tensai011/mgu-speedcam/blob/main/apps/sheyar_speedcam/main.js) and [Cluster Redline](https://github.com/jaimeen77-cmyk/apps/blob/main/apps/cluster_redline/gong.js) for the interface and parameter handling.
+
+If a test fails, open **Settings → Diagnostic readings** and scan the QR code. The report includes the latest available error category for each notification service. Please include your iDrive version, the test you ran and what you saw or heard. A silent gong or hidden banner can still have a successful service reply.
 
 ## KOMBI notification setup
 
